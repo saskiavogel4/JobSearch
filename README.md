@@ -55,7 +55,7 @@ Generate VAPID keys with `npx web-push generate-vapid-keys`.
 - **My documents**: private uploads (PDF, Word, text, images) with per-user storage rules and 60-second links; text is extracted in the browser for matching
 - **Jobs for you**: filters (location, national/international, work authorization incl. OPT/CPT and visa sponsorship, workplace, contract, industry, salary, date posted), sorting, saved default filters
 - **Match score & missing skills** from your documents and skills; **visa flag**; **ghost job detector**; **salary insight**
-- **Tracker** spreadsheet: status, link, dates, follow-up (auto-set a week after applying), interview time, tailored résumé & cover letter, contact, notes; CSV export
+- **Tracker** spreadsheet: status, link, dates, follow-up (auto-set a week after applying), interview time, tailored résumé & cover letter, contact, notes, grouped by stage; Excel (.xlsx) download
 - **Tailor & prep** panel per job: AI résumé and cover letter tailoring (save to My documents, linked in the tracker), interview prep and networking messages (templates until `ANTHROPIC_API_KEY` is set), calendar links (Google) and `.ics` export
 - **Mock interview** (voice only): a friendly interviewer asks questions tailored to the job and industry out loud, you answer out loud, and you get feedback at the end (score, strengths, what to work on, per-answer tips, pace and filler words). Uses the browser's free built-in speech (Chrome, Edge or Safari; no key needed). Questions and coaching come from Claude when `ANTHROPIC_API_KEY` is set (one full interview counts as one of the 7 daily tailorings); otherwise built-in questions and automatic tips
 - **Progress** dashboard: applications per week, response rate, status breakdown

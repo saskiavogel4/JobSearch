@@ -4,6 +4,7 @@ import { useApplications } from '../lib/useApplications.js'
 import { STATUSES, listDocuments, openDocument } from '../lib/db.js'
 import PrepDrawer from '../components/PrepDrawer.jsx'
 import { downloadIcs, eventsFromApps } from '../lib/calendar.js'
+import { downloadTrackerXlsx } from '../lib/exportXlsx.js'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -95,14 +96,6 @@ function Cell({ col, row, docs, onSave, onLocal, onOpenDoc }) {
   return <input {...common} className="cell-input" value={v} onChange={(e) => onLocal({ [col.key]: e.target.value })} onBlur={(e) => onSave({ [col.key]: e.target.value })} />
 }
 
-function toCsv(rows, docs) {
-  const docName = (id) => docs.find((d) => d.id === id)?.name || ''
-  const esc = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`
-  const head = COLUMNS.map((c) => esc(c.label)).join(',')
-  const body = rows.map((r) => COLUMNS.map((c) => esc(c.type === 'doc' ? docName(r[c.key]) : r[c.key])).join(','))
-  return [head, ...body].join('\n')
-}
-
 export default function Tracker() {
   const { apps, loading, error, setError, add, save, patchLocal, remove } = useApplications()
   const [docs, setDocs] = useState([])
@@ -135,13 +128,16 @@ export default function Tracker() {
   )
   const dueCount = apps.filter((a) => a.follow_up && a.follow_up <= today() && ['Applied', 'Interviewing'].includes(a.status)).length
 
-  function exportCsv() {
-    const blob = new Blob([toCsv(rows, docs)], { type: 'text/csv;charset=utf-8' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `job-applications-${today()}.csv`
-    a.click()
-    URL.revokeObjectURL(a.href)
+  const [exporting, setExporting] = useState(false)
+  async function exportExcel() {
+    setExporting(true)
+    try {
+      await downloadTrackerXlsx({ columns: COLUMNS, rows, docs, fileName: `job-applications-${today()}.xlsx` })
+    } catch (e) {
+      setError(`Couldn't create the Excel file: ${e.message}`)
+    } finally {
+      setExporting(false)
+    }
   }
 
   return (
@@ -155,7 +151,7 @@ export default function Tracker() {
           <button className="btn btn-ghost" onClick={() => downloadIcs(eventsFromApps(apps))} disabled={!eventsFromApps(apps).length} title="Interviews, deadlines and follow-ups">
             <Icon name="calendar" size={16} />Add dates to calendar
           </button>
-          <button className="btn btn-ghost" onClick={exportCsv} disabled={!rows.length}><Icon name="download" size={16} />Export CSV</button>
+          <button className="btn btn-ghost" onClick={exportExcel} disabled={!rows.length || exporting}><Icon name="download" size={16} />{exporting ? 'Preparing…' : 'Download Excel'}</button>
           <button className="btn btn-primary" onClick={() => add({}).catch((e) => setError(e.message))}><Icon name="plus" size={16} />Add row</button>
         </div>
       </section>
