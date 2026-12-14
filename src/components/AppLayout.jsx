@@ -9,7 +9,6 @@ const nav = [
   { to: '/app/jobs', label: 'Jobs for you', icon: 'search' },
   { to: '/app/documents', label: 'My documents', icon: 'file' },
   { to: '/app/tracker', label: 'Tracker', icon: 'table' },
-  { to: '/app/agents', label: 'Agents', icon: 'bot' },
   { to: '/app/interview', label: 'Mock interview', icon: 'mic' },
   { to: '/app/progress', label: 'Progress', icon: 'chart' },
   { to: '/app/account', label: 'My Account', icon: 'user' },

@@ -12,7 +12,7 @@ const TASK_INFO = {
   resume: { label: 'Tailor my résumé', blurb: 'An ATS-friendly résumé for this job, built only from your uploaded documents. Nothing is invented.', kind: 'resume', field: 'resume_doc_id', file: 'Resume' },
   cover_letter: { label: 'Write my cover letter', blurb: 'A short, human cover letter for this job, using only your real experience.', kind: 'cover_letter', field: 'cover_letter_doc_id', file: 'Cover-letter' },
   interview: { label: 'Prepare me', blurb: 'Likely questions for this job, with hints that point to your real experience.' },
-  outreach: { label: 'Find who to contact', blurb: 'Connector works out which role most likely hires for this job, how to find that person, and drafts a short note and message for you to send yourself. Nothing is sent for you.' },
+  outreach: { label: 'Find who to contact', blurb: 'Works out which role most likely hires for this job, how to find that person, and drafts a short note and message for you to send yourself. Nothing is sent for you.' },
   networking: { label: 'Draft messages', blurb: 'Short LinkedIn messages to a recruiter or someone who works there. Uses only facts from your documents.' },
 }
 

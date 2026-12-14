@@ -14,7 +14,7 @@ Without `VITE_SUPABASE_*` set, the build runs in demo mode and stores everything
 4. **Documents**: upload a PDF or Word file and see it listed.
 5. **Tailor and prep**: the drawer opens from a tracker row; each tab works; the template fallback appears when AI isn't configured.
 6. **Mock interview**: `/app/interview`, pick an interviewer, answer every question (use simulated speech in tests), get the score card at the end.
-7. **Agents**: `/app/agents`, "Run now" fills the inbox with a briefing and events; switches turn agents on and off; Conductor is always on.
+7. **Your updates**: the dashboard runs the background agents once a day and shows the briefing and updates (labelled by topic, never agent names); `/app/agents` redirects to the dashboard.
 8. **My Account**: theme options apply immediately and survive a reload.
 
 ## Always check

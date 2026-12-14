@@ -12,7 +12,6 @@ import Tracker from './pages/Tracker.jsx'
 import Settings from './pages/Settings.jsx'
 import Progress from './pages/Progress.jsx'
 import MockInterview from './pages/MockInterview.jsx'
-import Agents from './pages/Agents.jsx'
 import Extension from './pages/Extension.jsx'
 import { useAuth } from './lib/auth.jsx'
 import { useTheme } from './lib/theme.jsx'
@@ -40,7 +39,7 @@ export default function App() {
         <Route path="settings" element={<Navigate to="/app/account" replace />} />
         <Route path="progress" element={<Progress />} />
         <Route path="interview" element={<MockInterview />} />
-        <Route path="agents" element={<Agents />} />
+        <Route path="agents" element={<Navigate to="/app" replace />} />
         <Route path="extension" element={<Extension />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -103,7 +103,7 @@ Two diary studies were written to build empathy for the people Stride serves. Th
 
 1. **Calm, not busy.** Soft neutral backgrounds, one accent color, generous spacing, few choices per screen.
 2. **Easy to understand.** Plain language, no jargon. Every page says what it is for in one line.
-3. **Easy to personalize.** All colors, sizes and spacing come from CSS variables in `src/styles.css`; users can switch accent, light/dark, text size and density in *Personalize*.
+3. **Easy to personalize.** All colors, sizes and spacing come from CSS variables in `src/styles.css`; users can switch accent, light/dark, text size and density in *My Account*.
 4. **Honest and kind.** Never shame ("You've only applied to 2 jobs!"). Celebrate effort. Never invent experience.
 5. **Mobile-first.** Every flow must work one-handed on a phone during a work break.
 6. **Accessible.** WCAG 2.2 AA contrast, keyboard navigation, visible focus, respects device dark mode.

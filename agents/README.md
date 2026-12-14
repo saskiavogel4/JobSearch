@@ -20,15 +20,15 @@ After editing a `knowledge.md`, run `npm run knowledge` (it also runs automatica
 | [Compass](compass/) | Visa and eligibility checker | No | Conductor |
 | [Keeper](keeper/) | Tracker assistant | No | Conductor, Coach (upcoming interviews), Tailor (jobs being prepared) |
 | [Coach](coach/) | Interview coach | Yes | Conductor |
-| [Tailor](tailor/) | Résumé and cover letter writer (opt-in) | Yes | Conductor |
+| [Tailor](tailor/) | Résumé and cover letter writer (uses daily tailorings) | Yes | Conductor |
 | [Connector](connector/) | Hiring manager outreach (on request) | Yes | Conductor |
 
 ## How a run works
 
-1. **Conductor** checks the free trial and which agents are switched on, then makes a plan.
+1. **Conductor** checks the free trial, then makes a plan. Every agent is always on; users never see or switch them.
 2. It asks **Scout** for new jobs, and hands every new job to **Matchmaker**, **Sentinel** and **Compass**.
 3. It asks **Keeper** to review the tracker. Keeper hands upcoming interviews to **Coach** and jobs moved to "Preparing" to **Tailor**. Sentinel's warnings about jobs already in the tracker go to Keeper too.
 4. High-fit, safe, eligible jobs go back to the user as top picks, with a suggestion to use **Connector**.
-5. Conductor writes the daily briefing, posts everything to the user's Agents inbox, and saves the run's message log (shown on the Agents page as "How your agents worked together").
+5. Conductor writes the daily briefing, posts everything to "Your updates" on the user's dashboard (labelled by topic, not agent name), and saves the run's message log in `agent_runs` for debugging.
 
 Ground rules for every agent: only the user's own data, never invent facts about the user, never send anything on the user's behalf, respect the trial and the daily AI limit.

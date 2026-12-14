@@ -86,7 +86,7 @@ export async function orchestrate(ctx, tools) {
         say('connector', 'conductor', 'Ready when the user asks. I’ll only draft; the user sends.')
         events.push({
           agent: 'connector', kind: 'todo', dedupe_key: `connector:picks:${today()}`,
-          title: `Top ${picks.length === 1 ? 'pick' : 'picks'}: reach out after you apply`,
+          title: `${picks.length} strong ${picks.length === 1 ? 'fit' : 'fits'} worth reaching out about after you apply`,
           body: `${picks.map((j) => `${name(j)} (${j.match}% fit)`).join('; ')}. Add one to your tracker, then use Tailor & prep → Networking → Find who to contact.`,
           data: { jobIds: picks.map((j) => j.id) },
         })
@@ -103,7 +103,7 @@ export async function orchestrate(ctx, tools) {
     for (const j of tracked) {
       say('sentinel', 'keeper', `${name(j)} is in the user’s tracker and looks like a possible scam.`)
       const app = apps.find((a) => a.job_ref === j.id)
-      events.push({ agent: 'keeper', kind: 'warn', application_id: app.id, dedupe_key: `keeper:scam:${app.id}`, title: `Be careful with ${name(j)}`, body: `Sentinel spotted: ${j.sentinel.scamReasons.join('; ')}. Check the company’s own careers page before sharing anything personal.` })
+      events.push({ agent: 'keeper', kind: 'warn', application_id: app.id, dedupe_key: `keeper:scam:${app.id}`, title: `Be careful with ${name(j)}`, body: `We spotted: ${j.sentinel.scamReasons.join('; ')}. Check the company’s own careers page before sharing anything personal.` })
     }
     say('keeper', 'conductor', nudges.length ? `${nudges.length} ${nudges.length === 1 ? 'reminder' : 'reminders'} for the user.` : 'The tracker is in good shape.')
   }
@@ -131,7 +131,7 @@ export async function orchestrate(ctx, tools) {
     if (!tools.ai) say('tailor', 'conductor', 'AI isn’t set up yet, so I can’t draft.')
     else if (!hasDocs) {
       say('tailor', 'conductor', 'I need the user’s résumé first.')
-      events.push({ agent: 'tailor', kind: 'warn', dedupe_key: `tailor:nodocs:${today()}`, title: 'Tailor needs your résumé', body: 'Upload your résumé in My documents so drafts are based on your real experience.' })
+      events.push({ agent: 'tailor', kind: 'warn', dedupe_key: `tailor:nodocs:${today()}`, title: 'Add your résumé for tailored drafts', body: 'Upload your résumé in My documents so drafts are based on your real experience.' })
     } else {
       for (const a of preparing.slice(0, 2)) {
         const key = `tailor:${a.id}`
@@ -151,7 +151,7 @@ export async function orchestrate(ctx, tools) {
         }
         if (limited) {
           say('tailor', 'conductor', 'Daily AI limit reached; I’ll continue tomorrow.')
-          events.push({ agent: 'tailor', kind: 'warn', dedupe_key: `tailor:limit:${today()}`, title: 'Tailor paused for today', body: 'You’ve used today’s AI tailorings. Tailor will pick this up tomorrow.' })
+          events.push({ agent: 'tailor', kind: 'warn', dedupe_key: `tailor:limit:${today()}`, title: 'Tailored drafts paused for today', body: 'You’ve used today’s AI tailorings. We’ll pick this up tomorrow.' })
           break
         }
       }

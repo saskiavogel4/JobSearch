@@ -1,4 +1,5 @@
-// Agents in the browser: settings, the agent inbox, and jobs found by Scout.
+// Agents in the browser: the updates they post, jobs found by Scout, and the once-a-day run.
+// Every agent is always on; users don't see or switch them.
 // With Supabase, agents run on the server (daily, or "Run now"). In demo mode the rule-based
 // agents run right here in the browser on the sample jobs, so the page can be tried without setup.
 import { supabase, isSupabaseConfigured } from '../supabase.js'
@@ -19,15 +20,6 @@ export async function getAgentSettings() {
   if (demo) return ls.get('stride.agentSettings', { enabled: {}, last_run_at: null })
   const { data } = await supabase.from('agent_settings').select('enabled, last_run_at').maybeSingle()
   return data || { enabled: {}, last_run_at: null }
-}
-
-export async function saveAgentEnabled(userId, enabled) {
-  if (demo) { ls.set('stride.agentSettings', { ...ls.get('stride.agentSettings', {}), enabled }); return }
-  const { data: existing } = await supabase.from('agent_settings').select('user_id').maybeSingle()
-  const res = existing
-    ? await supabase.from('agent_settings').update({ enabled, updated_at: new Date().toISOString() }).eq('user_id', userId)
-    : await supabase.from('agent_settings').insert({ user_id: userId, enabled })
-  if (res.error) throw res.error
 }
 
 export async function listAgentEvents() {
@@ -83,6 +75,15 @@ export async function runAgentsNow(prefs) {
     if (now && now !== before) return { done: true }
   }
   return { done: false }
+}
+
+/** Runs the helpers once a day when the app opens, if the daily run hasn't happened yet today.
+ *  Calls onStart when a run begins; resolves true when a run finished. */
+export async function ensureDailyRun(prefs, onStart = () => {}) {
+  const last = (await getAgentSettings()).last_run_at
+  if (last && new Date(last).toDateString() === new Date().toDateString()) return false
+  onStart()
+  try { return (await runAgentsNow(prefs)).done } catch { return false }
 }
 
 /** The orchestrator's latest run log: the messages the agents sent each other. */

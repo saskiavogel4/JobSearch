@@ -6,7 +6,7 @@
 
 **Produces:** a tailored résumé and cover letter, with notes on what was emphasized and what the job asks for that the documents don't show.
 
-**Talks to:** Conductor. Keeper hands it jobs moved to "Preparing" (only if the user switched Tailor on). Users can also tailor any job by hand in Tailor & prep.
+**Talks to:** Conductor. Keeper hands it jobs moved to "Preparing" (each draft uses one of the 7 daily tailorings; it pauses at the limit). Users can also tailor any job by hand in Tailor & prep.
 
 ## Rules
 - Never invent employers, titles, dates, degrees, tools, numbers or achievements.

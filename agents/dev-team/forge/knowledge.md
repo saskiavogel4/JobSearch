@@ -21,6 +21,6 @@
 - Background functions may run 15 minutes; scheduled functions must finish in 30 seconds and fan out.
 
 ## Debugging checklist
-- Reproduce with the demo run on the Agents page, then with a mock database test of `runForUser`.
+- Reproduce with the demo run (open the dashboard in demo mode on a new day, or clear `stride.agentSettings` in localStorage), then with a mock database test of `runForUser`.
 - Check `agent_runs.messages` for the run's message log and `agent_events` for what the user saw.
 - Check dedupe keys when events go missing or repeat.

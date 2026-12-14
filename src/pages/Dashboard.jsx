@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import JobCard from '../components/JobCard.jsx'
+import Updates from '../components/Updates.jsx'
 import { useAuth, firstName } from '../lib/auth.jsx'
 import { useTheme } from '../lib/theme.jsx'
 import { useEnrichedJobs } from '../lib/useEnrichedJobs.js'
@@ -53,6 +54,8 @@ export default function Dashboard() {
         <h1>{greeting()}, {firstName(user)}.</h1>
         <p className="muted">Here’s your search at a glance.</p>
       </section>
+
+      <Updates />
 
       {show('stats') && (
         <section className="grid-4">
