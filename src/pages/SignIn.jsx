@@ -25,7 +25,7 @@ export default function SignIn() {
       await signIn(form)
       navigate(location.state?.from || theme.startPage || '/app')
     } catch (err) {
-      setError(err.message === 'Invalid login credentials' ? 'That email and password don’t match. Try again?' : err.message)
+      setError(err.message === 'Invalid login credentials' ? 'That email and password don’t match. Try again?' : /api key/i.test(err.message) ? 'Sign-in is temporarily unavailable because of a setup problem on our side. Please try again later.' : err.message)
     } finally {
       setBusy(false)
     }
