@@ -6,7 +6,7 @@ import { aiStatus } from '../lib/ai.js'
 import { renderMarkdown } from '../lib/prep.js'
 import { updateApplication, uploadDocument } from '../lib/db.js'
 import { AGENTS, agentById, enabledMap } from '../lib/agents/catalog.js'
-import { deleteAgentEvent, getAgentSettings, listAgentEvents, markEventsRead, runAgentsNow, saveAgentEnabled } from '../lib/agents/client.js'
+import { deleteAgentEvent, getAgentSettings, latestAgentRun, listAgentEvents, markEventsRead, runAgentsNow, saveAgentEnabled } from '../lib/agents/client.js'
 
 function timeAgo(iso) {
   if (!iso) return ''
@@ -57,9 +57,12 @@ function EventItem({ ev, onDelete }) {
       <div className="agent-event-main">
         <div className="agent-event-meta"><strong>{agent.name}</strong><span className="muted">· {timeAgo(ev.created_at)}</span>{!ev.read_at && <span className="dot" aria-label="New" />}</div>
         <p className="agent-event-title">{ev.title}</p>
-        {ev.body && <p className="muted small">{ev.body}</p>}
+        {ev.kind === 'briefing' && ev.data?.items ? (
+          <ol className="briefing-list">{ev.data.items.map((it, i) => <li key={i}><strong>{agentById[it.agent]?.name}:</strong> {it.title}</li>)}</ol>
+        ) : ev.body && <p className="muted small">{ev.body}</p>}
         <div className="row gap-sm small">
           {ev.agent === 'scout' && <Link to="/app/jobs" className="link-btn">See jobs</Link>}
+          {ev.agent === 'connector' && <Link to="/app/jobs" className="link-btn">See top picks</Link>}
           {ev.agent === 'compass' && <Link to="/app/jobs" className="link-btn">Open filters</Link>}
           {ev.application_id && <Link to="/app/tracker" className="link-btn">Open tracker</Link>}
           {ev.data?.practice && <Link to={`/app/interview?job=${ev.application_id}`} className="link-btn">Practice out loud</Link>}
@@ -73,6 +76,31 @@ function EventItem({ ev, onDelete }) {
   )
 }
 
+function TeamTalk({ run }) {
+  const [open, setOpen] = useState(false)
+  if (!run?.messages?.length) return null
+  const label = (id) => (id === 'all' ? 'everyone' : id === 'user' ? 'you' : id.split(',').map((x) => agentById[x]?.name || x).join(', '))
+  const shown = open ? run.messages : run.messages.slice(0, 5)
+  return (
+    <section className="card stack">
+      <div className="row gap-sm">
+        <h2 className="grow-1">How your agents worked together</h2>
+        <span className="muted small">{timeAgo(run.created_at)}</span>
+      </div>
+      <p className="muted small">Conductor, the orchestrator, plans each run and passes work between the agents. Here’s what they said to each other.</p>
+      <ol className="team-talk">
+        {shown.map((m, i) => (
+          <li key={i} className={m.from === 'conductor' ? 'from-conductor' : ''}>
+            <span className="agent-avatar sm" aria-hidden="true"><Icon name={agentById[m.from]?.icon || 'sparkle'} size={13} /></span>
+            <div><span className="small"><strong>{agentById[m.from]?.name || m.from}</strong> <span className="muted">to {label(m.to)}</span></span><p>{m.text}</p></div>
+          </li>
+        ))}
+      </ol>
+      {run.messages.length > 5 && <button className="link-btn" onClick={() => setOpen(!open)}>{open ? 'Show less' : `Show all ${run.messages.length} messages`}</button>}
+    </section>
+  )
+}
+
 export default function Agents() {
   const { user, prefs, trial, demo } = useAuth()
   const [settings, setSettings] = useState(null)
@@ -80,8 +108,9 @@ export default function Agents() {
   const [ai, setAi] = useState(false)
   const [running, setRunning] = useState(false)
   const [note, setNote] = useState('')
+  const [run, setRun] = useState(null)
 
-  const load = () => Promise.all([getAgentSettings().then(setSettings), listAgentEvents().then(setEvents)]).catch((e) => setNote(e.message))
+  const load = () => Promise.all([getAgentSettings().then(setSettings), listAgentEvents().then(setEvents), latestAgentRun().then(setRun)]).catch((e) => setNote(e.message))
   useEffect(() => { load(); aiStatus().then((s) => setAi(Boolean(s.configured))) }, [])
   useEffect(() => {
     const unread = events.filter((e) => !e.read_at).map((e) => e.id)
@@ -142,6 +171,8 @@ export default function Agents() {
           </div>
         )}
       </section>
+
+      <TeamTalk run={run} />
 
       <section className="stack">
         <h2>The team</h2>

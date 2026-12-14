@@ -5,7 +5,7 @@
 // Netlify env (server-only): ANTHROPIC_API_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL (or VITE_SUPABASE_URL),
 // optional AI_DAILY_LIMIT (default 7). Accounts past their free trial are refused.
 import { createClient } from '@supabase/supabase-js'
-import { TASKS } from '../lib/prompts.mjs'
+import { TASKS, systemFor } from '../lib/prompts.mjs'
 import { askClaude, RateLimitError } from '../lib/claude.mjs'
 
 // The hiring manager agent may search the web (about $0.01 per search, at most 5 per request) only when
@@ -91,7 +91,7 @@ export default async (req) => {
   try {
     const { text, sources } = await askClaude({
       env,
-      system: task.system,
+      system: systemFor(body.task),
       effort: ['resume', 'cover_letter', 'mock_feedback', 'outreach'].includes(body.task) ? 'medium' : 'low',
       schema: task.schema,
       tools: search ? [{ type: 'web_search_20260318', name: 'web_search', max_uses: 5 }] : undefined,

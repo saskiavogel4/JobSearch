@@ -1,4 +1,19 @@
 // Instructions for each AI task. Shared by the on-demand AI function and the background agents.
+// Each task belongs to an agent; that agent's knowledge folder (agents/<id>/knowledge.md) is added to its instructions.
+import { KNOWLEDGE } from './knowledge.generated.mjs'
+
+const AGENT_FOR_TASK = {
+  resume: 'tailor', cover_letter: 'tailor',
+  interview: 'coach', mock_questions: 'coach', mock_feedback: 'coach',
+  networking: 'connector', outreach: 'connector',
+}
+
+/** The full instructions for a task: its own rules plus its agent's reference knowledge. */
+export function systemFor(task) {
+  const base = TASKS[task]?.system || ''
+  const k = KNOWLEDGE[AGENT_FOR_TASK[task]]
+  return k ? `${base}\n\nReference knowledge for this work (follow the rules above if anything conflicts):\n<reference_knowledge>\n${k}\n</reference_knowledge>` : base
+}
 
 export const TASKS = {
   resume: {

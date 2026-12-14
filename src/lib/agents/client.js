@@ -6,7 +6,7 @@ import { sampleJobs } from '../sampleJobs.js'
 import { listApplications, listDocuments } from '../db.js'
 import { userSkillText } from '../insights.js'
 import { enabledMap } from './catalog.js'
-import { assessJob, keeperNudges, scoutSummary } from './rules.js'
+import { orchestrate } from './orchestrator.js'
 
 const demo = !isSupabaseConfigured
 const ls = {
@@ -85,32 +85,35 @@ export async function runAgentsNow(prefs) {
   return { done: false }
 }
 
-/* ---------- Demo mode: rule-based agents in the browser ---------- */
+/** The orchestrator's latest run log: the messages the agents sent each other. */
+export async function latestAgentRun() {
+  if (demo) return ls.get('stride.agentRuns', [])[0] || null
+  const { data } = await supabase.from('agent_runs').select('messages, created_at').order('created_at', { ascending: false }).limit(1).maybeSingle()
+  return data
+}
+
+/* ---------- Demo mode: the same orchestrator, in the browser, with sample jobs and no AI ---------- */
 async function runDemo(prefs) {
   await sleep(900)
   const settings = ls.get('stride.agentSettings', { enabled: {} })
-  const on = enabledMap(settings.enabled)
   const [apps, docs] = await Promise.all([listApplications(), listDocuments()])
-  const skillText = userSkillText(docs, prefs)
   const events = ls.get('stride.agentEvents', [])
-  const added = []
   const keys = new Set(events.map((e) => e.dedupe_key))
-  const add = (e) => { if (!keys.has(e.dedupe_key)) { keys.add(e.dedupe_key); added.push({ id: crypto.randomUUID(), created_at: new Date().toISOString(), read_at: null, kind: 'info', ...e }) } }
-  const day = new Date().toISOString().slice(0, 10)
-
-  if (on.scout) {
-    const known = new Set(ls.get('stride.scouted', []).map((j) => j.id))
-    const fresh = sampleJobs.filter((j) => !known.has(j.id)).map((j) => ({ ...assessJob({ ...j, source: 'Sample' }, skillText, prefs, on), foundAt: new Date().toISOString() }))
-    if (fresh.length) {
-      ls.set('stride.scouted', [...fresh, ...ls.get('stride.scouted', [])])
-      const { top, flagged, misfit } = scoutSummary(fresh, prefs)
-      add({ agent: 'scout', kind: 'jobs', dedupe_key: `scout:${day}`, title: `${fresh.length} new jobs for you`, body: `Best fits: ${top.map((j) => `${j.title} at ${j.company}${on.matchmaker ? ` (${j.match}% fit)` : ''}`).join('; ')}.` })
-      if (on.sentinel) for (const j of flagged.slice(0, 5)) add({ agent: 'sentinel', kind: 'warn', dedupe_key: `sentinel:${j.id}`, title: `${j.sentinel.scamRisk !== 'low' ? 'Possible scam' : 'Possible ghost job'}: ${j.title} at ${j.company}`, body: [...j.sentinel.scamReasons, ...j.sentinel.ghostReasons].join('. ') + '.' })
-      if (on.compass && misfit.length) add({ agent: 'compass', dedupe_key: `compass:${day}`, title: `${misfit.length} new jobs need local work authorization`, body: `These ask for local work authorization (no visa sponsorship): ${misfit.slice(0, 4).map((j) => `${j.title} at ${j.company}`).join('; ')}. Use the work authorization filter in Jobs for you to hide them.` })
-    }
-  }
-  if (on.keeper) keeperNudges(apps).forEach(add)
+  const { events: fresh, scouted, messages } = await orchestrate(
+    { prefs, on: enabledMap(settings.enabled), apps, skillText: userSkillText(docs, prefs), hasDocs: docs.some((d) => d.parsed_text) },
+    {
+      scout: async () => ({ source: 'sample', jobs: sampleJobs.map((j) => ({ ...j, source: 'Sample' })) }),
+      knownJobIds: async () => new Set(ls.get('stride.scouted', []).map((j) => j.id)),
+      hasEvent: async (key) => keys.has(key),
+      newOnly: async (list) => list.filter((e) => !keys.has(e.dedupe_key)),
+      ai: null,
+    },
+  )
+  const now = Date.now()
+  if (scouted.length) ls.set('stride.scouted', [...scouted.map((j) => ({ ...j, foundAt: new Date(now).toISOString() })), ...ls.get('stride.scouted', [])])
+  const added = fresh.map((e, i) => ({ id: crypto.randomUUID(), created_at: new Date(now - i).toISOString(), read_at: null, kind: 'info', ...e }))
   ls.set('stride.agentEvents', [...added, ...events].slice(0, 100))
-  ls.set('stride.agentSettings', { ...settings, last_run_at: new Date().toISOString() })
+  ls.set('stride.agentRuns', [{ messages, created_at: new Date(now).toISOString() }, ...ls.get('stride.agentRuns', [])].slice(0, 14))
+  ls.set('stride.agentSettings', { ...settings, last_run_at: new Date(now).toISOString() })
   return { done: true }
 }

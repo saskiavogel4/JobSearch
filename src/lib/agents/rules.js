@@ -87,12 +87,3 @@ export function coachTargets(apps, now = new Date()) {
 
 /** Applications that Tailor should draft for. */
 export const tailorTargets = (apps) => apps.filter((a) => a.status === 'Preparing' && !a.resume_doc_id)
-
-/** Daily summary from Scout/Matchmaker/Sentinel/Compass. */
-export function scoutSummary(jobs, prefs) {
-  const fresh = jobs.filter((j) => !j.sentinel || (j.sentinel.scamRisk !== 'high'))
-  const top = [...fresh].sort((a, b) => (b.match || 0) - (a.match || 0)).slice(0, 3)
-  const flagged = jobs.filter((j) => j.sentinel && (j.sentinel.scamRisk !== 'low' || j.sentinel.ghostRisk === 'high'))
-  const misfit = ['intl_student', 'intl_worker'].includes(prefs.candidateType) ? jobs.filter((j) => j.compass && !j.compass.fits) : []
-  return { top, flagged, misfit }
-}
