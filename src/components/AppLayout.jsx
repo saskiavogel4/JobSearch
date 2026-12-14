@@ -9,7 +9,9 @@ const nav = [
   { to: '/app/jobs', label: 'Jobs for you', icon: 'search' },
   { to: '/app/documents', label: 'My documents', icon: 'file' },
   { to: '/app/tracker', label: 'Tracker', icon: 'table' },
+  { to: '/app/progress', label: 'Progress', icon: 'chart' },
   { to: '/app/settings', label: 'Personalize', icon: 'palette' },
+  { to: '/app/extension', label: 'Browser extension', icon: 'external' },
 ]
 
 export default function AppLayout() {

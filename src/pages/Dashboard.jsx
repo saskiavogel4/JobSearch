@@ -4,7 +4,7 @@ import Icon from '../components/Icon.jsx'
 import JobCard from '../components/JobCard.jsx'
 import { useAuth, firstName } from '../lib/auth.jsx'
 import { useTheme } from '../lib/theme.jsx'
-import { useJobs } from '../lib/useJobs.js'
+import { useEnrichedJobs } from '../lib/useEnrichedJobs.js'
 import { useApplications } from '../lib/useApplications.js'
 import { listDocuments } from '../lib/db.js'
 import { applyFilters, defaultFilters } from '../lib/jobFilters.js'
@@ -26,7 +26,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 export default function Dashboard() {
   const { user, prefs } = useAuth()
   const { theme } = useTheme()
-  const jobs = useJobs()
+  const jobs = useEnrichedJobs()
   const { apps, addJob } = useApplications()
   const [docCount, setDocCount] = useState(0)
   useEffect(() => { listDocuments().then((d) => setDocCount(d.length)).catch(() => {}) }, [])

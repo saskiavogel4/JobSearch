@@ -62,6 +62,11 @@ export default function FilterPanel({ filters, onChange, onReset, onSaveDefault,
         </div>
       </div>
 
+      <label className="check">
+        <input type="checkbox" checked={!!filters.hideGhost} onChange={(e) => set('hideGhost')(e.target.checked)} />
+        <span>Hide likely ghost jobs (old, reposted or vague)</span>
+      </label>
+
       <div className="row gap-sm">
         <button className="btn btn-ghost" onClick={onSaveDefault}>Save as my default</button>
         <span className="muted small" aria-live="polite">{saveStatus}</span>

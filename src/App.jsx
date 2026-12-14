@@ -10,6 +10,8 @@ import Jobs from './pages/Jobs.jsx'
 import Documents from './pages/Documents.jsx'
 import Tracker from './pages/Tracker.jsx'
 import Settings from './pages/Settings.jsx'
+import Progress from './pages/Progress.jsx'
+import Extension from './pages/Extension.jsx'
 import { useAuth } from './lib/auth.jsx'
 import { useTheme } from './lib/theme.jsx'
 
@@ -33,6 +35,8 @@ export default function App() {
         <Route path="documents" element={<Documents />} />
         <Route path="tracker" element={<Tracker />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="progress" element={<Progress />} />
+        <Route path="extension" element={<Extension />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

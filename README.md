@@ -29,7 +29,38 @@ Without Supabase keys the app runs in **demo mode**: you can click through every
 3. Redeploy (env vars are read at build time).
 4. In Supabase → **Authentication → URL Configuration**, set **Site URL** to your Netlify URL and add `https://YOUR-SITE.netlify.app/**` to **Redirect URLs**, so confirmation and password-reset emails link back to the app.
 
-Later features will need `ANTHROPIC_API_KEY` and job API keys. Add those in Netlify **without** the `VITE_` prefix so they stay server-side.
+### All environment variables
+
+| Key | Needed for | Secret? |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | Accounts, data | No |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Accounts, data | No (protected by Row Level Security) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Daily notifications, AI helper | **Yes** |
+| `VITE_VAPID_PUBLIC_KEY` | Push notifications | No |
+| `VAPID_PRIVATE_KEY` | Push notifications | **Yes** |
+| `VAPID_SUBJECT` | Push notifications (`mailto:you@example.com`) | No |
+| `ANTHROPIC_API_KEY` | AI interview prep & networking drafts | **Yes** |
+| `AI_DAILY_LIMIT` | Optional, AI drafts per user per day (default 20) | No |
+
+Secret keys must **never** start with `VITE_` (anything with that prefix is bundled into the browser).
+Generate VAPID keys with `npx web-push generate-vapid-keys`.
+
+## Features
+
+- Email/password accounts (Supabase Auth), password reset
+- **My documents**: private uploads (PDF, Word, text, images) with per-user storage rules and 60-second links; text is extracted in the browser for matching
+- **Jobs for you**: filters (location, national/international, work authorization incl. OPT/CPT and visa sponsorship, workplace, contract, industry, salary, date posted), sorting, saved default filters
+- **Match score & missing skills** from your documents and skills; **visa flag**; **ghost job detector**; **salary insight**
+- **Tracker** spreadsheet: status, link, dates, follow-up (auto-set a week after applying), interview time, tailored résumé & cover letter, contact, notes; CSV export
+- **Prep** drawer per job: AI interview prep and networking messages (templates until `ANTHROPIC_API_KEY` is set), calendar links (Google) and `.ics` export
+- **Progress** dashboard: applications per week, response rate, status breakdown
+- **Daily push notifications** (scheduled function `daily-digest`, 13:00 UTC)
+- **Browser extension** (`extension/`, also downloadable in the app) to save jobs from any site
+- **Personalize**: accent (8 + custom), light/dark/auto, font, text size, corners, density, high contrast, reduce motion, start page, home sections; saved to your account
+
+## Database
+
+Migrations live in `supabase/migrations/` and are already applied to the JobSearch26 project.
 
 ## Customize the look
 

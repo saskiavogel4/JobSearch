@@ -48,6 +48,7 @@ export function useApplications() {
       contract: job.contract,
       source: 'Stride',
       job_ref: job.id,
+      job_description: job.description || null,
     })
   }
 

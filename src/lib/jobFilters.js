@@ -45,6 +45,7 @@ export function defaultFilters(prefs = {}) {
     minSalary: prefs.minSalary ? Number(prefs.minSalary) : 0,
     posted: 'any',
     auth: ct?.auth || 'any',
+    hideGhost: false,
     sort: 'fit',
   }
 }
@@ -52,7 +53,7 @@ export function defaultFilters(prefs = {}) {
 export function activeFilterCount(f) {
   return (
     (f.location ? 1 : 0) + (f.region !== 'any' ? 1 : 0) + f.workplace.length + f.contract.length +
-    f.industry.length + (f.minSalary ? 1 : 0) + (f.posted !== 'any' ? 1 : 0) + (f.auth !== 'any' ? 1 : 0)
+    f.industry.length + (f.minSalary ? 1 : 0) + (f.posted !== 'any' ? 1 : 0) + (f.auth !== 'any' ? 1 : 0) + (f.hideGhost ? 1 : 0)
   )
 }
 
@@ -73,6 +74,7 @@ export function applyFilters(jobs, f) {
     if (f.minSalary && j.salaryMax < f.minSalary) return false
     if ((now - new Date(j.postedAt).getTime()) / 86400000 > maxAge) return false
     if (authMatch && !authMatch.includes(j.workAuth)) return false
+    if (f.hideGhost && j.insight?.ghost?.risk === 'high') return false
     return true
   })
   const sorters = {

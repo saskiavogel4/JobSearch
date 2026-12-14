@@ -1,6 +1,7 @@
 // Data layer. Uses Supabase when configured; falls back to this browser's storage in demo mode.
 // Every Supabase table is protected by Row Level Security, so a user can only reach their own rows.
 import { supabase, isSupabaseConfigured } from './supabase.js'
+import { extractText } from './parseDoc.js'
 
 const demo = !isSupabaseConfigured
 const BUCKET = 'documents'
@@ -65,7 +66,8 @@ export async function uploadDocument(userId, file, kind) {
   if (!ALLOWED_TYPES[file.type]) throw new Error(`${file.name}: only PDF, Word, text or image files are allowed.`)
   if (file.size > MAX_BYTES) throw new Error(`${file.name} is larger than 10 MB.`)
   const safeName = file.name.replace(/[^\w.\-]+/g, '_').slice(-120)
-  const meta = { kind, name: file.name, size_bytes: file.size, mime_type: file.type }
+  const parsed_text = await extractText(file)
+  const meta = { kind, name: file.name, size_bytes: file.size, mime_type: file.type, parsed_text }
 
   if (demo) {
     const doc = { id: uid(), ...meta, file_path: `demo/${safeName}`, created_at: new Date().toISOString(), demo: true }

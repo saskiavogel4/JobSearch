@@ -148,7 +148,7 @@ export default function Settings() {
     e.preventDefault()
     setStatus('Saving…')
     try {
-      await savePrefs(prefs)
+      await savePrefs({ ...prefs, skills: (prefs.skills || []).map((x) => x.trim()).filter(Boolean) })
       if (name !== (user?.user_metadata?.full_name || '')) await updateName(name)
       setStatus('Saved ✓')
     } catch (err) {
@@ -252,6 +252,12 @@ export default function Settings() {
             </select>
           </label>
         </div>
+        <label className="field">
+          <span>My skills (comma separated)</span>
+          <input value={(prefs.skills || []).join(', ')} onChange={(e) => setPrefs({ ...prefs, skills: e.target.value.split(',').map((x) => x.trimStart()) })}
+            placeholder="e.g. SQL, Excel, Canva, customer service, Python" />
+          <small className="muted">Used with your uploaded résumé to calculate match scores and spot missing skills.</small>
+        </label>
         <div className="field"><span>Workplace</span><Chips options={WORKPLACES} value={prefs.workplace} onChange={setV('workplace')} /></div>
         <div className="field"><span>Contract types</span><Chips options={CONTRACTS} value={prefs.contracts} onChange={setV('contracts')} /></div>
         <div className="field"><span>Fields / industries</span><Chips options={INDUSTRIES} value={prefs.industries} onChange={setV('industries')} /></div>

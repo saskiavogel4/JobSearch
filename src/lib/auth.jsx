@@ -15,6 +15,7 @@ export const defaultPrefs = {
   candidateType: 'domestic', // domestic | intl_student | intl_worker
   industries: [],
   contracts: ['Full-time'],
+  skills: [],
 }
 
 export function AuthProvider({ children }) {

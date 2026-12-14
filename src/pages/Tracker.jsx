@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import { useApplications } from '../lib/useApplications.js'
 import { STATUSES, listDocuments, openDocument } from '../lib/db.js'
+import PrepDrawer from '../components/PrepDrawer.jsx'
+import { downloadIcs, eventsFromApps } from '../lib/calendar.js'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -18,6 +20,7 @@ const COLUMNS = [
   { key: 'deadline', label: 'Deadline', type: 'date', width: 140 },
   { key: 'date_applied', label: 'Date applied', type: 'date', width: 140 },
   { key: 'follow_up', label: 'Follow up on', type: 'date', width: 140 },
+  { key: 'interview_at', label: 'Interview', type: 'datetime', width: 190 },
   { key: 'resume_doc_id', label: 'Tailored résumé', type: 'doc', kinds: ['resume', 'cv'], width: 200 },
   { key: 'cover_letter_doc_id', label: 'Cover letter', type: 'doc', kinds: ['cover_letter'], width: 200 },
   { key: 'contact', label: 'Contact person', width: 170 },
@@ -51,6 +54,10 @@ function Cell({ col, row, docs, onSave, onLocal, onOpenDoc }) {
   if (col.type === 'date') {
     const overdue = col.key === 'follow_up' && v && v <= today() && ['Applied', 'Interviewing'].includes(row.status)
     return <input {...common} type="date" className={`cell-input ${overdue ? 'overdue' : ''}`} value={v} onChange={(e) => onSave({ [col.key]: e.target.value })} />
+  }
+  if (col.type === 'datetime') {
+    const local = v ? new Date(new Date(v).getTime() - new Date(v).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''
+    return <input {...common} type="datetime-local" className="cell-input" value={local} onChange={(e) => onSave({ [col.key]: e.target.value ? new Date(e.target.value).toISOString() : '' })} />
   }
   if (col.type === 'doc') {
     const options = docs.filter((d) => col.kinds.includes(d.kind) || d.id === v)
@@ -90,8 +97,24 @@ export default function Tracker() {
   const [statusFilter, setStatusFilter] = useState('All')
   const [q, setQ] = useState('')
   const [confirmId, setConfirmId] = useState(null)
+  const [prepId, setPrepId] = useState(null)
+  const prepApp = apps.find((a) => a.id === prepId)
 
   useEffect(() => { listDocuments().then(setDocs).catch(() => {}) }, [])
+
+  // A job sent from the browser extension arrives in the URL fragment (#add=...). Ask before saving.
+  const [incoming, setIncoming] = useState(null)
+  useEffect(() => {
+    const m = window.location.hash.match(/^#add=(.+)$/)
+    if (!m) return
+    try {
+      const d = JSON.parse(decodeURIComponent(m[1]))
+      const pick = (k, n = 300) => (typeof d[k] === 'string' ? d[k].slice(0, n) : '')
+      const url = /^https?:\/\//.test(pick('job_url', 2000)) ? pick('job_url', 2000) : ''
+      setIncoming({ title: pick('title'), company: pick('company'), location: pick('location'), salary: pick('salary'), job_url: url, job_description: pick('job_description', 5000), source: 'Browser extension' })
+    } catch { /* ignore malformed data */ }
+    window.history.replaceState(null, '', window.location.pathname)
+  }, [])
 
   const counts = useMemo(() => Object.fromEntries(STATUSES.map((s) => [s, apps.filter((a) => a.status === s).length])), [apps])
   const rows = apps.filter((a) =>
@@ -117,10 +140,25 @@ export default function Tracker() {
           <p className="muted">Your personal spreadsheet. Every change saves automatically.</p>
         </div>
         <div className="row gap-sm">
+          <button className="btn btn-ghost" onClick={() => downloadIcs(eventsFromApps(apps))} disabled={!eventsFromApps(apps).length} title="Interviews, deadlines and follow-ups">
+            <Icon name="calendar" size={16} />Add dates to calendar
+          </button>
           <button className="btn btn-ghost" onClick={exportCsv} disabled={!rows.length}><Icon name="download" size={16} />Export CSV</button>
           <button className="btn btn-primary" onClick={() => add({}).catch((e) => setError(e.message))}><Icon name="plus" size={16} />Add row</button>
         </div>
       </section>
+
+      {incoming && (
+        <div className="card confirm-card stack-sm">
+          <h2>Add this job to your tracker?</h2>
+          <p><strong>{incoming.title || 'Untitled job'}</strong>{incoming.company && <> at {incoming.company}</>}{incoming.location && <> · {incoming.location}</>}</p>
+          {incoming.job_url && <p className="muted small">{incoming.job_url}</p>}
+          <div className="row gap-sm">
+            <button className="btn btn-primary" onClick={() => { add(incoming).catch((e) => setError(e.message)); setIncoming(null) }}><Icon name="plus" size={16} />Add to tracker</button>
+            <button className="btn btn-ghost" onClick={() => setIncoming(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
 
       {dueCount > 0 && (
         <div className="notice row gap-xs"><Icon name="bell" size={16} /> {dueCount} {dueCount === 1 ? 'application needs' : 'applications need'} a follow-up. They're highlighted below.</div>
@@ -144,13 +182,26 @@ export default function Tracker() {
         <table className="sheet">
           <thead>
             <tr>
-              {COLUMNS.map((c) => <th key={c.key} style={{ minWidth: c.width }}>{c.label}</th>)}
               <th aria-label="Actions" />
+              {COLUMNS.map((c) => <th key={c.key} style={{ minWidth: c.width }}>{c.label}</th>)}
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
+                <td className="row-actions">
+                  {confirmId === r.id ? (
+                    <span className="row gap-xs">
+                      <button className="btn btn-danger small" onClick={() => { remove(r.id); setConfirmId(null) }}>Delete</button>
+                      <button className="btn btn-ghost small" onClick={() => setConfirmId(null)}>Keep</button>
+                    </span>
+                  ) : (
+                    <span className="row gap-xs">
+                      <button className="btn btn-soft small" onClick={() => setPrepId(r.id)} title="Interview prep, networking, calendar"><Icon name="sparkle" size={14} />Prep</button>
+                      <button className="icon-btn" aria-label="Delete row" title="Delete row" onClick={() => setConfirmId(r.id)}><Icon name="trash" size={16} /></button>
+                    </span>
+                  )}
+                </td>
                 {COLUMNS.map((c) => (
                   <td key={c.key}>
                     <Cell col={c} row={r} docs={docs}
@@ -159,16 +210,6 @@ export default function Tracker() {
                       onOpenDoc={(d) => openDocument(d).catch((e) => setError(e.message))} />
                   </td>
                 ))}
-                <td className="row-actions">
-                  {confirmId === r.id ? (
-                    <span className="row gap-xs">
-                      <button className="btn btn-danger small" onClick={() => { remove(r.id); setConfirmId(null) }}>Delete</button>
-                      <button className="btn btn-ghost small" onClick={() => setConfirmId(null)}>Keep</button>
-                    </span>
-                  ) : (
-                    <button className="icon-btn" aria-label="Delete row" title="Delete row" onClick={() => setConfirmId(r.id)}><Icon name="trash" size={16} /></button>
-                  )}
-                </td>
               </tr>
             ))}
           </tbody>
@@ -181,6 +222,7 @@ export default function Tracker() {
           </div>
         )}
       </div>
+      {prepApp && <PrepDrawer key={prepApp.id} app={prepApp} onClose={() => setPrepId(null)} onSave={(patch) => save(prepApp.id, patch)} />}
       <p className="muted small">Tip: set a row to “Applied” and the date applied and a follow-up one week later are filled in for you.</p>
     </div>
   )

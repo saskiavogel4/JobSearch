@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { font: 14px system-ui, sans-serif; width: 320px; margin: 0; padding: 14px; color: #1f2328; }
+    h1 { font-size: 15px; margin: 0 0 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin: 8px 0 3px; }
+    input, textarea { width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1px solid #ddd; border-radius: 8px; font: inherit; }
+    textarea { height: 70px; resize: vertical; }
+    button { margin-top: 12px; width: 100%; padding: 9px; border: 0; border-radius: 999px; background: #3f7d6b; color: #fff; font-weight: 600; cursor: pointer; }
+    .muted { color: #6b6f76; font-size: 12px; margin-top: 8px; }
+    a { color: #3f7d6b; }
+  </style>
+</head>
+<body>
+  <h1>Save this job to Stride</h1>
+  <label for="title">Job title</label><input id="title" />
+  <label for="company">Company</label><input id="company" />
+  <label for="location">Location</label><input id="location" />
+  <label for="salary">Salary</label><input id="salary" />
+  <label for="description">Description (first part)</label><textarea id="description"></textarea>
+  <button id="save">Open in my tracker</button>
+  <p class="muted">Stride opens in a new tab and asks you to confirm before anything is saved. <a href="options.html" target="_blank">Settings</a></p>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import JobCard from '../components/JobCard.jsx'
 import FilterPanel from '../components/FilterPanel.jsx'
-import { useJobs } from '../lib/useJobs.js'
+import { useEnrichedJobs } from '../lib/useEnrichedJobs.js'
 import { useApplications } from '../lib/useApplications.js'
 import { useAuth } from '../lib/auth.jsx'
 import { SORTS, applyFilters, defaultFilters } from '../lib/jobFilters.js'
 
 export default function Jobs() {
-  const jobs = useJobs()
+  const jobs = useEnrichedJobs()
   const { apps, addJob } = useApplications()
   const { prefs, profile, savePrefs } = useAuth()
   const [filters, setFilters] = useState(() => ({ ...defaultFilters(prefs), ...(profile?.prefs?.savedFilters || {}) }))
