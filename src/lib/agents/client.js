@@ -62,6 +62,11 @@ export async function runAgentsNow(prefs) {
   if (before && Date.now() - new Date(before).getTime() < 10 * 60 * 1000) {
     throw new Error('Your agents ran less than 10 minutes ago. Give them a little break.')
   }
+  const status = await fetch('/.netlify/functions/ai-status').then((r) => r.json()).catch(() => null)
+  if (status && !status.agents) {
+    console.warn('Background search is off: the server is missing SUPABASE_SERVICE_ROLE_KEY (Netlify env, Functions scope).')
+    throw new Error('Job search isn’t switched on yet. Please try again later.')
+  }
   const { data } = await supabase.auth.getSession()
   const res = await fetch('/.netlify/functions/agents-background', {
     method: 'POST',
