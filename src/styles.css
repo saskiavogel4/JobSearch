@@ -474,3 +474,27 @@ a.pill { text-decoration: none; }
 .sheet .sheet-groups th { height: 30px; padding: 0.35rem 0.6rem; background: var(--surface); color: var(--text); font-size: 0.74rem; border-left: 1px solid var(--border); }
 .sheet .sheet-groups th:first-child { border-left: none; background: var(--surface-2); }
 .sheet .sheet-cols th { top: 30px; }
+
+/* ---------- Agents ---------- */
+.grow-1 { flex: 1 1 auto; min-width: 0; }
+.agent-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.agent-event { display: flex; gap: 0.8rem; align-items: flex-start; padding: 0.9rem 0.2rem; border-top: 1px solid var(--border); }
+.agent-event:first-child { border-top: none; }
+.agent-event-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.agent-event-meta { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; }
+.agent-event-title { margin: 0; font-weight: 600; }
+.agent-event p { margin: 0; }
+.agent-event.unread .agent-event-title { color: var(--text); }
+.agent-event .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+.agent-event.kind-warn .agent-avatar { background: var(--warn-bg); color: var(--warn-text); }
+.agent-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent); }
+.agent-avatar.lg { width: 44px; height: 44px; border-radius: 14px; }
+.agent-draft { margin-top: 0.4rem; padding: 0.8rem 1rem; background: var(--surface-2); border-radius: var(--radius-sm); max-height: 420px; overflow: auto; }
+.agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space); }
+.agent-card { display: flex; flex-direction: column; gap: 0.6rem; transition: opacity 0.2s; }
+.agent-card.off { opacity: 0.6; }
+.agent-card h3 { margin: 0; font-size: 1.02rem; }
+.agent-card p { margin: 0; }
+.agent-card-head { flex-wrap: nowrap; align-items: center; }
+.agent-tags { flex-wrap: wrap; }
+.drawer-sub { font-size: 0.95rem; margin: 0.6rem 0 0; }

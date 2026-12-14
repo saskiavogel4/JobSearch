@@ -47,10 +47,42 @@ Thanks so much,
 ${me}`
 }
 
+export function templateOutreach(app, name = '') {
+  const role = app.title || 'this role'
+  const co = app.company || 'the company'
+  const me = name || '[Your name]'
+  return `## Who to contact
+The hiring manager for a ${role} role is usually the lead of the team the job sits in (for example "${/analyst/i.test(role) ? 'Analytics Manager or Head of Data' : /market/i.test(role) ? 'Marketing Manager' : 'Team Lead or Manager'}"). A recruiter for that department is a good second choice.
+
+## How to find them
+- On LinkedIn, search: ${co} + the team name + "manager" or "lead"
+- Check ${co}'s careers and team pages for the department lead
+- Look at who shared or commented on the job post
+- Double-check they still work there before you reach out
+
+## Connection note
+Hi [Name], I just applied for the ${role} role at ${co} and would love to connect. I'm a recent graduate and the work your team does really interests me. Thank you!
+
+## Message
+Hi [Name],
+
+I recently applied for the ${role} position at ${co}. [One sentence on a real project or experience that matches the job.] I'd be grateful for 15 minutes to hear what success looks like on your team in the first few months.
+
+Thank you for your time,
+${me}
+
+## Before you send
+- Replace every [bracket] with your own words
+- Keep it short and send it on a weekday morning
+- Follow up once after a week if you don't hear back`
+}
+
 /** Very small Markdown renderer for headings, bold, lists and paragraphs (escapes HTML first). */
 export function renderMarkdown(md) {
-  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>')
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const inline = (s) => esc(s)
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>')
   const out = []
   let list = null
   for (const raw of md.split('\n')) {

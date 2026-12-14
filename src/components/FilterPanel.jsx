@@ -42,7 +42,7 @@ export default function FilterPanel({ filters, onChange, onReset, onSaveDefault,
         <select value={filters.auth} onChange={(e) => set('auth')(e.target.value)}>
           {AUTH_OPTIONS.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
         </select>
-        <small className="muted">For international students and workers. Set your default under Personalize.</small>
+        <small className="muted">For international students and workers. Set your default under My Account.</small>
       </div>
 
       <div className="field"><span>Workplace</span><Chips options={WORKPLACES} value={filters.workplace} onChange={set('workplace')} /></div>

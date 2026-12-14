@@ -32,6 +32,8 @@ export default function JobCard({ job, tracked, onTrack }) {
         {visa && <span className={`tag ${visa.level === 'none' ? '' : 'tag-good'}`} title={job.workAuth}>
           {visa.level !== 'none' && <Icon name="check" size={12} />} {visa.label}
         </span>}
+        {job.sentinel && job.sentinel.scamRisk !== 'low' && <span className="tag tag-warn" title={job.sentinel.scamReasons.join(' · ')}><Icon name="alert" size={12} /> Possible scam</span>}
+        {job.foundAt && Date.now() - new Date(job.foundAt).getTime() < 86400000 && <span className="tag tag-accent">New from Scout</span>}
         {ghost?.risk === 'high' && <span className="tag tag-warn" title={ghost.reasons.join(' · ')}><Icon name="alert" size={12} /> Possible ghost job</span>}
       </div>
 

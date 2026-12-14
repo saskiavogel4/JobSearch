@@ -35,10 +35,13 @@ Without Supabase keys the app runs in **demo mode**: you can click through every
 | --- | --- | --- |
 | `VITE_SUPABASE_URL` | Accounts, data | No |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Accounts, data | No (protected by Row Level Security) |
-| `SUPABASE_SERVICE_ROLE_KEY` | AI tailoring (and notifications later) | **Yes** |
+| `SUPABASE_SERVICE_ROLE_KEY` | AI tailoring, background agents (and notifications later) | **Yes** |
 | `VITE_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push notifications (parked for now, see `FEATURES` in `src/config.js`) | private key **yes** |
 | `ANTHROPIC_API_KEY` | AI résumé & cover letter tailoring, interview prep, networking drafts | **Yes** |
 | `AI_DAILY_LIMIT` | Optional, AI tailorings per user per day (default 7) | No |
+| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Optional, real job listings for the Scout agent (free account at developer.adzuna.com). Without them Scout uses sample jobs | key **yes** |
+| `ADZUNA_COUNTRY` | Optional, Adzuna country code for Scout (default `us`; e.g. `gb`, `ca`, `de`) | No |
+| `OUTREACH_WEB_SEARCH` | Optional, set to `on` to let the hiring manager agent search the web (about $0.01 per search, max 5 per request). Off by default | No |
 
 Secret keys must **never** start with `VITE_` (anything with that prefix is bundled into the browser).
 Generate VAPID keys with `npx web-push generate-vapid-keys`.
@@ -58,6 +61,7 @@ Generate VAPID keys with `npx web-push generate-vapid-keys`.
 - **Tracker** spreadsheet: status, link, dates, follow-up (auto-set a week after applying), interview time, tailored résumé & cover letter, contact, notes, grouped by stage; Excel (.xlsx) download
 - **Tailor & prep** panel per job: AI résumé and cover letter tailoring (save to My documents, linked in the tracker), interview prep and networking messages (templates until `ANTHROPIC_API_KEY` is set), calendar links (Google) and `.ics` export
 - **Mock interview** (voice only): a friendly interviewer asks questions tailored to the job and industry out loud, you answer out loud, and you get feedback at the end (score, strengths, what to work on, per-answer tips, pace and filler words). Uses the browser's free built-in speech (Chrome, Edge or Safari; no key needed). Questions and coaching come from Claude when `ANTHROPIC_API_KEY` is set (one full interview counts as one of the 7 daily tailorings); otherwise built-in questions and automatic tips
+- **Agents** (background helpers, page at `/app/agents`, each can be switched off): Scout (finds new jobs daily), Matchmaker (fit score and missing skills), Sentinel (ghost jobs and scams), Compass (visa and work authorization), Keeper (follow-ups, deadlines, interviews), Coach (prep notes before interviews), Tailor (opt-in drafts for jobs moved to "Preparing"), Connector (on request: who to contact about a job and drafts you send yourself; never sends anything), and Conductor (runs them daily at 11:00 UTC via `agents-daily`, enforces the trial and daily limits). Findings land in the agents inbox. Rule logic: `src/lib/agents/`; server: `netlify/lib/` and `netlify/functions/agents-*.mjs`
 - **Progress** dashboard: applications per week, response rate, status breakdown
 - **Daily push notifications** (built, switched off for now: `FEATURES.notifications` in `src/config.js`)
 - **Browser extension** (`extension/`, also downloadable in the app) to save jobs from any site

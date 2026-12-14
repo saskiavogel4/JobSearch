@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
 import { runAi } from '../lib/ai.js'
-import { renderMarkdown, templateInterview, templateNetworking } from '../lib/prep.js'
+import { renderMarkdown, templateInterview, templateNetworking, templateOutreach } from '../lib/prep.js'
 import { downloadIcs, eventsFromApps, googleLink } from '../lib/calendar.js'
 import { useAuth } from '../lib/auth.jsx'
 import { aiUsedToday, uploadDocument } from '../lib/db.js'
@@ -12,6 +12,7 @@ const TASK_INFO = {
   resume: { label: 'Tailor my résumé', blurb: 'An ATS-friendly résumé for this job, built only from your uploaded documents. Nothing is invented.', kind: 'resume', field: 'resume_doc_id', file: 'Resume' },
   cover_letter: { label: 'Write my cover letter', blurb: 'A short, human cover letter for this job, using only your real experience.', kind: 'cover_letter', field: 'cover_letter_doc_id', file: 'Cover-letter' },
   interview: { label: 'Prepare me', blurb: 'Likely questions for this job, with hints that point to your real experience.' },
+  outreach: { label: 'Find who to contact', blurb: 'Connector works out which role most likely hires for this job, how to find that person, and drafts a short note and message for you to send yourself. Nothing is sent for you.' },
   networking: { label: 'Draft messages', blurb: 'Short LinkedIn messages to a recruiter or someone who works there. Uses only facts from your documents.' },
 }
 
@@ -41,6 +42,7 @@ function Generated({ task, app, onSave, onUsed }) {
       if (res.notConfigured) {
         if (task === 'interview') setText(templateInterview(app, prefs.skills))
         else if (task === 'networking') setText(templateNetworking(app, user?.user_metadata?.full_name))
+        else if (task === 'outreach') setText(templateOutreach(app, user?.user_metadata?.full_name))
         else setText('')
         setNote(task === 'resume' || task === 'cover_letter'
           ? 'AI tailoring isn’t switched on for this site yet. Once it is, your tailored version appears here.'
@@ -148,7 +150,14 @@ export default function PrepDrawer({ app, onClose, onSave }) {
             </Link>
           )}
           {tab === 'interview' && <Generated key="i" task="interview" app={{ ...app, job_description: desc }} onUsed={refreshUsed} />}
-          {tab === 'networking' && <Generated key="n" task="networking" app={app} onUsed={refreshUsed} />}
+          {tab === 'networking' && (
+            <>
+              <h3 className="drawer-sub">Reach the hiring manager</h3>
+              <Generated key="o" task="outreach" app={{ ...app, job_description: desc }} onUsed={refreshUsed} />
+              <h3 className="drawer-sub">More message drafts</h3>
+              <Generated key="n" task="networking" app={app} onUsed={refreshUsed} />
+            </>
+          )}
           {tab === 'calendar' && (
             <div className="stack">
               <label className="field">

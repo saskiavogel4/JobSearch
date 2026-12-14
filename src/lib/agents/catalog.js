@@ -1,0 +1,27 @@
+// The background agents. Shared by the app and the server.
+export const AGENTS = [
+  { id: 'scout', name: 'Scout', role: 'Job finder', icon: 'search', defaultOn: true,
+    does: 'Searches job listings every morning using your roles, location and filters, and adds fresh matches to Jobs for you.' },
+  { id: 'matchmaker', name: 'Matchmaker', role: 'Fit scorer', icon: 'chart', defaultOn: true,
+    does: 'Compares every new job with your documents and skills, scores the fit, and lists the skills you are missing.' },
+  { id: 'sentinel', name: 'Sentinel', role: 'Ghost job and scam checker', icon: 'shield', defaultOn: true,
+    does: 'Flags postings that look stale, reposted, vague, or like a scam (for example asking you to pay or to chat on an app).' },
+  { id: 'compass', name: 'Compass', role: 'Visa and eligibility checker', icon: 'pin', defaultOn: true,
+    does: 'Reads each posting for sponsorship and work authorization rules, and warns you when a job does not fit your situation.' },
+  { id: 'keeper', name: 'Keeper', role: 'Tracker assistant', icon: 'table', defaultOn: true,
+    does: 'Watches your tracker and nudges you about follow-ups, deadlines, upcoming interviews, and saved jobs you have not acted on.' },
+  { id: 'coach', name: 'Coach', role: 'Interview coach', icon: 'mic', defaultOn: true, ai: true,
+    does: 'When an interview is 3 days away or less, writes prep notes for that job and invites you to practice with Sam, your mock interviewer.' },
+  { id: 'tailor', name: 'Tailor', role: 'Résumé and cover letter writer', icon: 'sparkle', defaultOn: false, ai: true, usesLimit: true,
+    does: 'When you move a job to "Preparing", drafts an ATS-friendly résumé and cover letter from your own documents. Uses your daily AI tailorings.' },
+  { id: 'connector', name: 'Connector', role: 'Hiring manager outreach', icon: 'heart', defaultOn: true, ai: true, usesLimit: true, onDemand: true,
+    does: 'On request, works out which role most likely hires for the job (the hiring manager or a similar role), shows you how to find that person, and drafts a short message for you to send yourself. It never sends anything.' },
+  { id: 'conductor', name: 'Conductor', role: 'Coordinator', icon: 'logo', defaultOn: true, locked: true,
+    does: 'Runs the other agents once a day, respects your free trial and daily limits, and keeps your data private to you.' },
+]
+
+export const agentById = Object.fromEntries(AGENTS.map((a) => [a.id, a]))
+
+export function enabledMap(saved = {}) {
+  return Object.fromEntries(AGENTS.map((a) => [a.id, a.locked ? true : saved[a.id] ?? a.defaultOn]))
+}
