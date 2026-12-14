@@ -69,6 +69,10 @@ Generate VAPID keys with `npx web-push generate-vapid-keys`.
 - **Browser extension** (`extension/`, also downloadable in the app) to save jobs from any site
 - **My Account**: plan and usage, job preferences, and look: accent (8 + custom), light/dark/auto, font, text size, corners, density, high contrast, reduce motion, start page, home sections; saved to your account
 
+## Dev team (Claude Code subagents)
+
+Seven agents in `.claude/agents/` help build the app: **Forge** (meta agent, builds and fixes agents), **Atlas** (architect), **Warden** (security), **Kestrel** (QA tester), **Harbor** (deploy), **Sable** (UI designer) and **Wren** (UX designer). In Claude Code, ask for one by name ("have Warden review this") or just describe the work. Profiles, knowledge and how-to: [`agents/dev-team/`](agents/dev-team/).
+
 ## Database
 
 Migrations live in `supabase/migrations/` and are already applied to the JobSearch26 project.
@@ -77,7 +81,7 @@ Migrations live in `supabase/migrations/` and are already applied to the JobSear
 
 - App name and tagline: `src/config.js`
 - Colors, fonts, radius, spacing: the CSS variables at the top of `src/styles.css`
-- Users can also pick accent color, light/dark, text size and density in the app under **Personalize**.
+- Users can also pick accent color, light/dark, text size and density in the app under **My Account**.
 
 ## Project structure
 
@@ -90,4 +94,6 @@ src/
   pages/               landing, sign up/in, dashboard, jobs, documents, tracker, settings
 netlify/functions/     server code (jobs feed placeholder)
 docs/                  PRD and persona diaries
+agents/                in-app agent knowledge; agents/dev-team/ for the dev team
+.claude/agents/        dev team subagents (Claude Code)
 ```

@@ -1,5 +1,7 @@
 # Stride agents: knowledge folders
 
+These are the agents that work for job seekers inside the app. The team that builds the app (Forge, Atlas, Warden, Kestrel, Harbor, Sable and Wren) is in [`dev-team/`](dev-team/).
+
 Each agent has its own folder:
 
 - `README.md`: the agent's profile. Mission, what it reads, what it produces, who it talks to, its rules, and where its code lives.
