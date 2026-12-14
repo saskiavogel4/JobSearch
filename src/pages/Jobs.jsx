@@ -6,11 +6,15 @@ import { useEnrichedJobs } from '../lib/useEnrichedJobs.js'
 import { useApplications } from '../lib/useApplications.js'
 import { useAuth } from '../lib/auth.jsx'
 import { SORTS, applyFilters, defaultFilters } from '../lib/jobFilters.js'
+import { runAgentsNow } from '../lib/agents/client.js'
+import { JOBS_UPDATED } from '../lib/useJobs.js'
 
 export default function Jobs() {
   const jobs = useEnrichedJobs()
   const { apps, addJob } = useApplications()
-  const { prefs, profile, savePrefs } = useAuth()
+  const { prefs, profile, savePrefs, trial } = useAuth()
+  const [searching, setSearching] = useState(false)
+  const [searchNote, setSearchNote] = useState('')
   const [filters, setFilters] = useState(() => ({ ...defaultFilters(prefs), ...(profile?.prefs?.savedFilters || {}) }))
   const [showFilters, setShowFilters] = useState(() => window.innerWidth > 860)
   const appliedProfile = useRef(false)
@@ -32,6 +36,16 @@ export default function Jobs() {
     setTimeout(() => setToast(''), 2500)
   }
 
+  async function findNew() {
+    setSearching(true); setSearchNote('')
+    try {
+      const r = await runAgentsNow(prefs)
+      window.dispatchEvent(new Event(JOBS_UPDATED))
+      setSearchNote(r.done ? 'Search finished. New jobs are at the top.' : 'Still searching. New jobs will appear here in a few minutes.')
+    } catch (e) { setSearchNote(e.message) }
+    setSearching(false)
+  }
+
   async function onSaveDefault() {
     const { q, ...rest } = filters
     try {
@@ -46,8 +60,16 @@ export default function Jobs() {
   return (
     <div className="stack-lg">
       <section className="page-head">
-        <h1>Jobs for you</h1>
-        <p className="muted">Real entry-level roles, ranked by how well they fit you. Add the ones you like to your tracker.</p>
+        <div className="page-head-row">
+          <div>
+            <h1>Jobs for you</h1>
+            <p className="muted">Real roles from company career sites, ranked by how well they fit you. We search every morning using your preferences in My Account.</p>
+          </div>
+          <button className="btn btn-soft" onClick={findNew} disabled={searching || trial.expired}>
+            <Icon name="search" size={16} />{searching ? 'Searching…' : 'Find new jobs'}
+          </button>
+        </div>
+        {searchNote && <p className="notice small">{searchNote}</p>}
       </section>
 
       <div className="card toolbar">
@@ -76,7 +98,7 @@ export default function Jobs() {
           />
         )}
         <div className="stack">
-          <p className="muted small">{list.length} {list.length === 1 ? 'job' : 'jobs'}{list.some((j) => j.source === 'Fantastic.jobs') ? ' · live listings from company career sites, via Fantastic.jobs' : list.some((j) => j.source === 'Adzuna') ? ' · live listings via Adzuna' : ' · sample data until job search is connected'}</p>
+          <p className="muted small">{list.length} {list.length === 1 ? 'job' : 'jobs'}{list.some((j) => j.source === 'Fantastic.jobs') ? ' · live listings from company career sites, via Fantastic.jobs' : list.some((j) => j.source === 'Adzuna') ? ' · live listings via Adzuna' : ' · sample jobs for now: real ones appear after the first search'}</p>
           <div className="grid-jobs">
             {list.map((j) => <JobCard key={j.id} job={j} tracked={tracked.has(j.id)} onTrack={onTrack} />)}
           </div>

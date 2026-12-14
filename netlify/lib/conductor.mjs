@@ -16,7 +16,7 @@ export async function runForUser(db, userId, env = process.env) {
   if (profile.trial_ends_at && new Date(profile.trial_ends_at) < new Date()) return { userId, skipped: 'trial ended' }
   const prefs = profile.prefs || {}
 
-  const { data: settings } = await db.from('agent_settings').select('enabled').eq('user_id', userId).maybeSingle()
+  const { data: settings } = await db.from('agent_settings').select('enabled, job_searches').eq('user_id', userId).maybeSingle()
   const on = enabledMap(settings?.enabled || {})
   const [{ data: docs }, { data: apps }] = await Promise.all([
     db.from('documents').select('kind, name, parsed_text').eq('user_id', userId),
@@ -26,14 +26,19 @@ export async function runForUser(db, userId, env = process.env) {
   const docsBlock = `<candidate_documents>\n${docText || '(none uploaded)'}\n</candidate_documents>`
   const limit = Number(env.AI_DAILY_LIMIT || 7)
   let source = 'sample'
+  const searchKey = [prefs.roles, prefs.location, prefs.candidateType, prefs.entryLevelOnly !== false].map((x) => String(x ?? '').trim().toLowerCase()).join('|')
 
   const tools = {
     scout: async () => {
-      // Fantastic.jobs counts every request, so ask it at most once a day per user (the 24-hour window covers the day).
+      // Fantastic.jobs counts every request. Ask it once a day per user for the same preferences,
+      // again when the user changes what they're looking for, and never more than 3 times a day.
       if (env.FANTASTIC_JOBS_API_KEY) {
-        const since = new Date(); since.setUTCHours(0, 0, 0, 0)
-        const { data: today } = await db.from('scouted_jobs').select('id').eq('user_id', userId).eq('source', 'fantastic').gt('found_at', since.toISOString()).limit(1)
-        if (today?.length) { source = 'fantastic'; return { source, jobs: [] } }
+        const day = new Date().toISOString().slice(0, 10)
+        const log = settings?.job_searches?.day === day ? settings.job_searches : { day, keys: [] }
+        if (log.keys.includes(searchKey) || log.keys.length >= 3) { source = 'fantastic'; return { source, jobs: [] } }
+        const r = await scoutJobs(prefs, env); source = r.source
+        await db.from('agent_settings').upsert({ user_id: userId, job_searches: { day, keys: [...log.keys, searchKey] } }, { onConflict: 'user_id' })
+        return r
       }
       const r = await scoutJobs(prefs, env); source = r.source; return r
     },

@@ -111,9 +111,9 @@ export default function Dashboard() {
             <h2>Top matches for you</h2>
             <Link to="/app/jobs" className="link">See all</Link>
           </div>
-          {!hasPrefs && (
+          {!jobs.some((j) => j.source && j.source !== 'Sample') && (
             <div className="notice">
-              These are sample jobs. <Link to="/app/account#preferences">Set your preferences</Link> so we can find real matches once job search is connected.
+              These are sample jobs. {hasPrefs ? 'Real matches appear after your first search.' : <><Link to="/app/account#preferences">Set your preferences</Link> so we can search for real matches.</>}
             </div>
           )}
           <div className="grid-jobs">
