@@ -34,6 +34,8 @@ export const TASKS = {
       'behavioral questions, role- and industry-specific questions, and one motivation question. Questions must be natural to say out loud, ' +
       'one sentence each (two at most), no lists, no parentheses, no abbreviations a voice would stumble on. ' +
       'If candidate documents are provided, you may reference real items from them (e.g. a named project) in one or two questions. ' +
+      'The interviewer greets the candidate separately, so do not greet, thank or introduce yourself; start question 1 directly (for example "To start, could you tell me..."). ' +
+      'If an interviewer speaking style is given, phrase the questions the way that person would naturally talk. ' +
       'Return exactly the number of questions requested.',
   },
   mock_feedback: {

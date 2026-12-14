@@ -33,6 +33,37 @@ export function friendliestVoice(voices) {
   return voices.find((v) => v.default) || voices[0] || null
 }
 
+/** First voice matching the preference list, skipping voices already taken. */
+export function pickFrom(voices, patterns, taken = new Set()) {
+  for (const re of patterns) {
+    const v = voices.find((x) => re.test(x.name) && !taken.has(x.name))
+    if (v) return v
+  }
+  return null
+}
+
+let speechRun = 0
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/**
+ * Speaks like a person: one sentence at a time with short, slightly varied pauses,
+ * and small changes in pace, instead of one flat block of text.
+ */
+export async function speakNatural(text, voice, { rate = 0.96, pitch = 1 } = {}) {
+  const run = ++speechRun
+  const sentences = String(text).match(/[^.!?]+[.!?]*\s*/g) || [text]
+  for (let i = 0; i < sentences.length; i++) {
+    const s = sentences[i].trim()
+    if (!s) continue
+    if (run !== speechRun) return
+    const question = s.endsWith('?')
+    const short = s.split(/\s+/).length <= 4
+    await speak(s, voice, { rate: rate * (short ? 0.97 : 1) * (0.985 + Math.random() * 0.03), pitch: pitch * (question ? 1.02 : 1) })
+    if (run !== speechRun) return
+    if (i < sentences.length - 1) await wait(short ? 260 : 340 + Math.random() * 160)
+  }
+}
+
 export function speak(text, voice, { rate = 0.97, pitch = 1.05 } = {}) {
   return new Promise((resolve) => {
     const synth = window.speechSynthesis
@@ -60,6 +91,7 @@ export function speak(text, voice, { rate = 0.97, pitch = 1.05 } = {}) {
 }
 
 export function stopSpeaking() {
+  speechRun++
   if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel()
 }
 

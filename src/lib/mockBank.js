@@ -1,5 +1,5 @@
 // Built-in mock interview questions, used when AI isn't switched on.
-const GENERAL_START = (title, company) => `Thanks for joining me today. To start, could you tell me a little about yourself and what draws you to ${title ? `this ${title} role` : 'this role'}${company ? ` at ${company}` : ''}?`
+const GENERAL_START = (title, company) => `To start, could you tell me a little about yourself and what draws you to ${title ? `this ${title} role` : 'this role'}${company ? ` at ${company}` : ''}?`
 const BEHAVIORAL = [
   'Tell me about a time you worked on a team project. What was your role, and how did it turn out?',
   'Describe a challenge you faced in school or at work, and what you did to overcome it.',

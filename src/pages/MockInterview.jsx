@@ -7,11 +7,10 @@ import { sampleJobs } from '../lib/sampleJobs.js'
 import { INDUSTRIES } from '../lib/jobFilters.js'
 import { aiStatus, runAi } from '../lib/ai.js'
 import { bankQuestions } from '../lib/mockBank.js'
-import { deliveryStats, friendliestVoice, listen, loadVoices, speak, speechSupport, stopSpeaking } from '../lib/speech.js'
+import { deliveryStats, listen, loadVoices, speakNatural, speechSupport, stopSpeaking } from '../lib/speech.js'
+import { availableInterviewers, between } from '../lib/interviewers.js'
 import { DAILY_AI_LIMIT } from '../config.js'
 
-const INTERVIEWER = 'Sam'
-const ACKS = ['Thank you.', 'Great, thanks for sharing that.', 'Got it, thank you.', 'Okay, that’s helpful.', 'Thanks.']
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /* ---------------- Setup ---------------- */
@@ -19,8 +18,8 @@ function Setup({ onStart }) {
   const { prefs } = useAuth()
   const { apps } = useApplications()
   const support = speechSupport()
-  const [voices, setVoices] = useState([])
-  const [voiceName, setVoiceName] = useState('')
+  const [interviewers, setInterviewers] = useState([])
+  const [ivId, setIvId] = useState('')
   const [params] = useSearchParams()
   const [jobId, setJobId] = useState(params.get('job') || '')
   const [role, setRole] = useState(prefs.roles?.split(',')[0]?.trim() || '')
@@ -32,8 +31,9 @@ function Setup({ onStart }) {
   useEffect(() => {
     if (!support.speak) return
     loadVoices().then((v) => {
-      setVoices(v)
-      setVoiceName(friendliestVoice(v)?.name || '')
+      const list = availableInterviewers(v)
+      setInterviewers(list)
+      setIvId(list[0]?.id || '')
     })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -44,10 +44,12 @@ function Setup({ onStart }) {
     if (ind) setIndustry(ind)
   }, [jobId, apps.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const voice = voices.find((v) => v.name === voiceName) || null
+  const iv = interviewers.find((x) => x.id === ivId) || interviewers[0]
+  const say = (text, who = iv) => who && speakNatural(text, who.voice, { rate: who.rate, pitch: who.pitch })
 
   async function start() {
     setError('')
+    if (!iv) return setError('No English voice is available in this browser.')
     if (!app && !role.trim()) return setError('Pick a job from your tracker, or type the role you’re practicing for.')
     setBusy(true)
     try {
@@ -61,14 +63,14 @@ function Setup({ onStart }) {
     const info = { appId: app?.id || null, title: app?.title || role.trim(), company: app?.company || '', industry }
     let questions = null
     try {
-      const res = await runAi('mock_questions', info.appId, { role: info.title, industry, count })
+      const res = await runAi('mock_questions', info.appId, { role: info.title, industry, count, style: iv ? `${iv.style}${iv.lang === 'en-GB' ? ', British English' : ''}` : '' })
       if (!res.notConfigured) questions = JSON.parse(res.text).questions?.filter(Boolean).slice(0, count)
     } catch (e) {
       console.warn('AI questions unavailable, using built-in questions', e)
     }
     if (!questions?.length) questions = bankQuestions(info, count)
     setBusy(false)
-    onStart({ info, questions, voice })
+    onStart({ info, questions, iv })
   }
 
   if (!support.speak || !support.listen) {
@@ -118,18 +120,22 @@ function Setup({ onStart }) {
       </section>
 
       <section className="card stack">
-        <h2>2. Pick your interviewer’s voice</h2>
-        <div className="row gap-sm wrap">
-          <select value={voiceName} onChange={(e) => setVoiceName(e.target.value)} aria-label="Voice" className="grow">
-            {voices.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
-          </select>
-          <button type="button" className="btn btn-ghost" onClick={() => speak(`Hi, I'm ${INTERVIEWER}. It's great to meet you. Take your time, there's no rush.`, voice)}>
-            <Icon name="chat" size={16} />Hear a sample
-          </button>
+        <h2>2. Choose your interviewer</h2>
+        <div className="iv-list" role="radiogroup" aria-label="Interviewer">
+          {interviewers.map((x) => (
+            <label key={x.id} className={`iv-option ${ivId === x.id ? 'on' : ''}`}>
+              <input type="radio" name="iv" value={x.id} checked={ivId === x.id} onChange={() => setIvId(x.id)} />
+              <span className="iv-avatar" aria-hidden="true">{x.name[0]}</span>
+              <span className="iv-text"><strong>{x.name}</strong><span className="muted small">{x.style}</span></span>
+              <button type="button" className="btn btn-ghost small" onClick={(e) => { e.preventDefault(); setIvId(x.id); say(x.sample, x) }} aria-label={`Hear ${x.name}`}>
+                <Icon name="chat" size={14} />Listen
+              </button>
+            </label>
+          ))}
         </div>
         <ul className="plain-list small muted">
           <li>Find a quiet spot and use headphones if you can.</li>
-          <li>{INTERVIEWER} asks each question out loud. Answer out loud, then press <strong>I’m done answering</strong> (or the space bar).</li>
+          <li>{iv?.name || 'Your interviewer'} asks each question out loud. Answer out loud, then press <strong>I’m done answering</strong> (or the space bar).</li>
           <li>You’ll get feedback at the end{` (uses 1 of your ${DAILY_AI_LIMIT} daily AI tailorings when AI is on)`}.</li>
         </ul>
         {error && <p className="error">{error}</p>}
@@ -146,7 +152,8 @@ function Setup({ onStart }) {
 
 /* ---------------- Live interview ---------------- */
 function Live({ session, onFinish, onQuit }) {
-  const { questions, voice } = session
+  const { questions, iv } = session
+  const say = (text) => speakNatural(text, iv.voice, { rate: iv.rate, pitch: iv.pitch })
   const [index, setIndex] = useState(0)
   const [phase, setPhase] = useState('intro') // intro | speaking | listening | between | ending
   const [live, setLive] = useState('')
@@ -161,7 +168,7 @@ function Live({ session, onFinish, onQuit }) {
     setIndex(i)
     setLive('')
     setPhase('speaking')
-    await speak(questions[i], voice)
+    await say(questions[i])
     if (cancelled.current) return
     setPhase('listening')
     startedAt.current = Date.now()
@@ -175,7 +182,8 @@ function Live({ session, onFinish, onQuit }) {
     cancelled.current = false
     ;(async () => {
       setPhase('intro')
-      await speak(`Hi, I'm ${INTERVIEWER}, and I'll be your interviewer today. I have ${questions.length} questions for you. Take your time with each answer. Let's begin.`, voice)
+      await say(iv.intro(questions.length, session.info.title))
+      await sleep(400)
       if (!cancelled.current) ask(0)
     })()
     return () => { cancelled.current = true; stopSpeaking(); ctl.current?.stop() }
@@ -188,12 +196,14 @@ function Live({ session, onFinish, onQuit }) {
     answers.current[index] = { q: questions[index], a: text, seconds: Math.round((Date.now() - startedAt.current) / 1000) }
     if (cancelled.current) return
     if (index + 1 < questions.length) {
-      await speak(ACKS[index % ACKS.length], voice)
-      await sleep(250)
+      await sleep(350)
+      await say(between(iv, (text || '').split(/\s+/).filter(Boolean).length, index, questions.length))
+      await sleep(300)
       if (!cancelled.current) ask(index + 1)
     } else {
       setPhase('ending')
-      await speak('That’s all my questions. Thank you so much for your time today. Give me a moment to put together some feedback for you.', voice)
+      await sleep(350)
+      await say(iv.closing)
       onFinish(answers.current.filter(Boolean))
     }
   }
@@ -213,8 +223,8 @@ function Live({ session, onFinish, onQuit }) {
   })
 
   const status = {
-    intro: `${INTERVIEWER} is introducing the interview…`,
-    speaking: `${INTERVIEWER} is asking…`,
+    intro: `${iv.name} is introducing the interview…`,
+    speaking: `${iv.name} is asking…`,
     listening: 'Your turn. Answer out loud.',
     between: '…',
     ending: 'Wrapping up…',
@@ -285,7 +295,7 @@ function Results({ session, answers, onAgain }) {
   const [fb, setFb] = useState(null)
   const [error, setError] = useState('')
   const stats = deliveryStats(answers)
-  const voice = session.voice
+  const { iv } = session
 
   useEffect(() => {
     let alive = true
@@ -309,7 +319,7 @@ function Results({ session, answers, onAgain }) {
     return (
       <div className="mock-live">
         <div className="orb orb-speaking" aria-hidden="true"><span className="ring r1" /><span className="ring r2" /><span className="orb-core"><Icon name="sparkle" size={34} /></span></div>
-        <h2 className="mock-status">{INTERVIEWER} is reviewing your answers…</h2>
+        <h2 className="mock-status">{iv.name} is reviewing your answers…</h2>
         <p className="muted">This usually takes under a minute.</p>
       </div>
     )
@@ -324,7 +334,7 @@ function Results({ session, answers, onAgain }) {
           <h2>Interview readiness</h2>
           <p>{fb.summary}</p>
           <div className="row gap-sm wrap">
-            <button className="btn btn-ghost small" onClick={() => speak(fb.summary, voice)}><Icon name="chat" size={14} />Hear {INTERVIEWER}’s summary</button>
+            <button className="btn btn-ghost small" onClick={() => speakNatural(fb.summary, iv.voice, { rate: iv.rate, pitch: iv.pitch })}><Icon name="chat" size={14} />Hear {iv.name}’s summary</button>
             {fb.automatic && <span className="pill pill-warn">Automatic tips</span>}
           </div>
         </div>

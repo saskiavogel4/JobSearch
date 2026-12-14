@@ -498,3 +498,13 @@ a.pill { text-decoration: none; }
 .agent-card-head { flex-wrap: nowrap; align-items: center; }
 .agent-tags { flex-wrap: wrap; }
 .drawer-sub { font-size: 0.95rem; margin: 0.6rem 0 0; }
+
+/* Mock interview: interviewer picker */
+.iv-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.iv-option { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; transition: border-color .15s, background .15s; }
+.iv-option:hover { background: var(--surface-2); }
+.iv-option.on { border-color: var(--accent); background: var(--accent-soft); }
+.iv-option input { position: absolute; opacity: 0; pointer-events: none; }
+.iv-option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.iv-avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 700; flex: none; }
+.iv-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }

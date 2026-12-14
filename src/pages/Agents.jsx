@@ -62,7 +62,7 @@ function EventItem({ ev, onDelete }) {
           {ev.agent === 'scout' && <Link to="/app/jobs" className="link-btn">See jobs</Link>}
           {ev.agent === 'compass' && <Link to="/app/jobs" className="link-btn">Open filters</Link>}
           {ev.application_id && <Link to="/app/tracker" className="link-btn">Open tracker</Link>}
-          {ev.data?.practice && <Link to={`/app/interview?job=${ev.application_id}`} className="link-btn">Practice with Sam</Link>}
+          {ev.data?.practice && <Link to={`/app/interview?job=${ev.application_id}`} className="link-btn">Practice out loud</Link>}
           {hasMore && <button className="link-btn" onClick={() => setOpen(!open)}>{open ? 'Hide' : ev.agent === 'tailor' ? 'Read drafts' : 'Read notes'}</button>}
         </div>
         {open && ev.data?.markdown && <div className="prose agent-draft" dangerouslySetInnerHTML={{ __html: renderMarkdown(ev.data.markdown) }} />}

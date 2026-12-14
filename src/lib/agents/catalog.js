@@ -11,7 +11,7 @@ export const AGENTS = [
   { id: 'keeper', name: 'Keeper', role: 'Tracker assistant', icon: 'table', defaultOn: true,
     does: 'Watches your tracker and nudges you about follow-ups, deadlines, upcoming interviews, and saved jobs you have not acted on.' },
   { id: 'coach', name: 'Coach', role: 'Interview coach', icon: 'mic', defaultOn: true, ai: true,
-    does: 'When an interview is 3 days away or less, writes prep notes for that job and invites you to practice with Sam, your mock interviewer.' },
+    does: 'When an interview is 3 days away or less, writes prep notes for that job and invites you to do a spoken mock interview.' },
   { id: 'tailor', name: 'Tailor', role: 'Résumé and cover letter writer', icon: 'sparkle', defaultOn: false, ai: true, usesLimit: true,
     does: 'When you move a job to "Preparing", drafts an ATS-friendly résumé and cover letter from your own documents. Uses your daily AI tailorings.' },
   { id: 'connector', name: 'Connector', role: 'Hiring manager outreach', icon: 'heart', defaultOn: true, ai: true, usesLimit: true, onDemand: true,

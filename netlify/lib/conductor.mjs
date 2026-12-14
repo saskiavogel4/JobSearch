@@ -97,7 +97,7 @@ export async function runForUser(db, userId, env = process.env) {
       try {
         const job = `Job title: ${a.title}\nCompany: ${a.company}\nLocation: ${a.location || ''}\n\nJob description:\n${a.job_description || '(not provided; infer only from the title)'}`
         const { text } = await askClaude({ env, system: TASKS.interview.system, content: `<candidate_documents>\n${docText || '(none uploaded)'}\n</candidate_documents>\n\n<job>\n${job}\n</job>` })
-        events.push({ agent: 'coach', kind: 'draft', application_id: a.id, dedupe_key: key, title: `Interview prep for ${a.title} at ${a.company}`, body: 'Your notes are ready. Then do a practice round with Sam out loud.', data: { markdown: text, practice: true } })
+        events.push({ agent: 'coach', kind: 'draft', application_id: a.id, dedupe_key: key, title: `Interview prep for ${a.title} at ${a.company}`, body: 'Your notes are ready. Then do a spoken practice round in Mock interview.', data: { markdown: text, practice: true } })
       } catch (e) { console.error('coach', e.message) }
     }
   }

@@ -77,7 +77,8 @@ export default async (req) => {
   let extra = ''
   if (body.task === 'mock_questions') {
     const n = Math.min(10, Math.max(3, Number(body.count) || 6))
-    extra = `\n\nWrite exactly ${n} questions.`
+    const style = clip(body.style, 80)
+    extra = `\n\nWrite exactly ${n} questions.${style ? `\nInterviewer speaking style: ${style}.` : ''}`
   }
   if (body.task === 'mock_feedback') {
     const turns = Array.isArray(body.transcript) ? body.transcript.slice(0, 12) : []
