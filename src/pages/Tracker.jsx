@@ -7,25 +7,37 @@ import { downloadIcs, eventsFromApps } from '../lib/calendar.js'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
-// Spreadsheet columns. Change order or labels here.
+// Spreadsheet columns, in the order of an application: the job, getting ready,
+// applying and after, then your notes. Change order or labels here.
 const COLUMNS = [
-  { key: 'status', label: 'Status', type: 'status', width: 140 },
-  { key: 'company', label: 'Company', width: 170 },
-  { key: 'title', label: 'Job title', width: 210 },
-  { key: 'job_url', label: 'Application link', type: 'url', width: 200 },
-  { key: 'location', label: 'Location', width: 170 },
-  { key: 'salary', label: 'Salary', width: 120 },
-  { key: 'contract', label: 'Contract', width: 120 },
-  { key: 'date_added', label: 'Date added', type: 'date', width: 140 },
-  { key: 'deadline', label: 'Deadline', type: 'date', width: 140 },
-  { key: 'date_applied', label: 'Date applied', type: 'date', width: 140 },
-  { key: 'follow_up', label: 'Follow up on', type: 'date', width: 140 },
-  { key: 'interview_at', label: 'Interview', type: 'datetime', width: 190 },
-  { key: 'resume_doc_id', label: 'Tailored résumé', type: 'doc', kinds: ['resume', 'cv'], width: 200 },
-  { key: 'cover_letter_doc_id', label: 'Cover letter', type: 'doc', kinds: ['cover_letter'], width: 200 },
-  { key: 'contact', label: 'Contact person', width: 170 },
-  { key: 'notes', label: 'Notes', width: 260 },
+  // The job
+  { key: 'company', label: 'Company', width: 170, group: 'The job' },
+  { key: 'title', label: 'Job title', width: 210, group: 'The job' },
+  { key: 'status', label: 'Status', type: 'status', width: 140, group: 'The job' },
+  { key: 'job_url', label: 'Application link', type: 'url', width: 200, group: 'The job' },
+  { key: 'location', label: 'Location', width: 170, group: 'The job' },
+  { key: 'contract', label: 'Contract', width: 120, group: 'The job' },
+  { key: 'salary', label: 'Salary', width: 120, group: 'The job' },
+  // Getting ready
+  { key: 'date_added', label: 'Date added', type: 'date', width: 140, group: 'Getting ready' },
+  { key: 'deadline', label: 'Deadline', type: 'date', width: 140, group: 'Getting ready' },
+  { key: 'resume_doc_id', label: 'Tailored résumé', type: 'doc', kinds: ['resume', 'cv'], width: 200, group: 'Getting ready' },
+  { key: 'cover_letter_doc_id', label: 'Cover letter', type: 'doc', kinds: ['cover_letter'], width: 200, group: 'Getting ready' },
+  // Applying and after
+  { key: 'date_applied', label: 'Date applied', type: 'date', width: 140, group: 'Applying & after' },
+  { key: 'follow_up', label: 'Follow up on', type: 'date', width: 140, group: 'Applying & after' },
+  { key: 'interview_at', label: 'Interview', type: 'datetime', width: 190, group: 'Applying & after' },
+  { key: 'contact', label: 'Contact person', width: 170, group: 'Applying & after' },
+  // Notes
+  { key: 'notes', label: 'Notes', width: 260, group: 'Notes' },
 ]
+
+const GROUPS = COLUMNS.reduce((acc, c) => {
+  const last = acc[acc.length - 1]
+  if (last && last.name === c.group) last.span++
+  else acc.push({ name: c.group, span: 1 })
+  return acc
+}, [])
 
 function addDays(iso, n) {
   const d = new Date(iso)
@@ -181,8 +193,11 @@ export default function Tracker() {
       <div className="sheet-wrap card">
         <table className="sheet">
           <thead>
-            <tr>
-              <th aria-label="Actions" />
+            <tr className="sheet-groups">
+              <th rowSpan={2} aria-label="Actions" />
+              {GROUPS.map((g) => <th key={g.name} colSpan={g.span} scope="colgroup">{g.name}</th>)}
+            </tr>
+            <tr className="sheet-cols">
               {COLUMNS.map((c) => <th key={c.key} style={{ minWidth: c.width }}>{c.label}</th>)}
             </tr>
           </thead>
