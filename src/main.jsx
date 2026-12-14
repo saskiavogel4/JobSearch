@@ -6,8 +6,9 @@ import { AuthProvider } from './lib/auth.jsx'
 import { ThemeProvider } from './lib/theme.jsx'
 import './styles.css'
 import { registerSW } from './lib/push.js'
+import { FEATURES } from './config.js'
 
-registerSW().catch(() => {})
+if (FEATURES.notifications) registerSW().catch(() => {})
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

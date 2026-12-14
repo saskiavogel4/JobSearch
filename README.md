@@ -35,15 +35,19 @@ Without Supabase keys the app runs in **demo mode**: you can click through every
 | --- | --- | --- |
 | `VITE_SUPABASE_URL` | Accounts, data | No |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Accounts, data | No (protected by Row Level Security) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Daily notifications, AI helper | **Yes** |
-| `VITE_VAPID_PUBLIC_KEY` | Push notifications | No |
-| `VAPID_PRIVATE_KEY` | Push notifications | **Yes** |
-| `VAPID_SUBJECT` | Push notifications (`mailto:you@example.com`) | No |
-| `ANTHROPIC_API_KEY` | AI interview prep & networking drafts | **Yes** |
-| `AI_DAILY_LIMIT` | Optional, AI drafts per user per day (default 20) | No |
+| `SUPABASE_SERVICE_ROLE_KEY` | AI tailoring (and notifications later) | **Yes** |
+| `VITE_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push notifications (parked for now, see `FEATURES` in `src/config.js`) | private key **yes** |
+| `ANTHROPIC_API_KEY` | AI résumé & cover letter tailoring, interview prep, networking drafts | **Yes** |
+| `AI_DAILY_LIMIT` | Optional, AI tailorings per user per day (default 7) | No |
 
 Secret keys must **never** start with `VITE_` (anything with that prefix is bundled into the browser).
 Generate VAPID keys with `npx web-push generate-vapid-keys`.
+
+## Demo plan
+
+- **7-day free trial** from sign-up. The end date is stored in `profiles.trial_ends_at` and users cannot change it. After it ends, the app shows a "trial ended" screen and AI requests are refused server-side.
+- **Up to 7 AI tailorings per day** per user (server-enforced, shown in My Account and the Tailor panel).
+- Change the numbers in `src/config.js` (display) and `AI_DAILY_LIMIT` in Netlify (enforcement). Trial length for new users is the column default in the database.
 
 ## Features
 
@@ -52,11 +56,11 @@ Generate VAPID keys with `npx web-push generate-vapid-keys`.
 - **Jobs for you**: filters (location, national/international, work authorization incl. OPT/CPT and visa sponsorship, workplace, contract, industry, salary, date posted), sorting, saved default filters
 - **Match score & missing skills** from your documents and skills; **visa flag**; **ghost job detector**; **salary insight**
 - **Tracker** spreadsheet: status, link, dates, follow-up (auto-set a week after applying), interview time, tailored résumé & cover letter, contact, notes; CSV export
-- **Prep** drawer per job: AI interview prep and networking messages (templates until `ANTHROPIC_API_KEY` is set), calendar links (Google) and `.ics` export
+- **Tailor & prep** panel per job: AI résumé and cover letter tailoring (save to My documents, linked in the tracker), interview prep and networking messages (templates until `ANTHROPIC_API_KEY` is set), calendar links (Google) and `.ics` export
 - **Progress** dashboard: applications per week, response rate, status breakdown
-- **Daily push notifications** (scheduled function `daily-digest`, 13:00 UTC)
+- **Daily push notifications** (built, switched off for now: `FEATURES.notifications` in `src/config.js`)
 - **Browser extension** (`extension/`, also downloadable in the app) to save jobs from any site
-- **Personalize**: accent (8 + custom), light/dark/auto, font, text size, corners, density, high contrast, reduce motion, start page, home sections; saved to your account
+- **My Account**: plan and usage, job preferences, and look: accent (8 + custom), light/dark/auto, font, text size, corners, density, high contrast, reduce motion, start page, home sections; saved to your account
 
 ## Database
 

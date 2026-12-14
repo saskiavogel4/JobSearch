@@ -197,7 +197,7 @@ export default function Tracker() {
                     </span>
                   ) : (
                     <span className="row gap-xs">
-                      <button className="btn btn-soft small" onClick={() => setPrepId(r.id)} title="Interview prep, networking, calendar"><Icon name="sparkle" size={14} />Prep</button>
+                      <button className="btn btn-soft small" onClick={() => setPrepId(r.id)} title="Tailor résumé and cover letter, interview prep, networking, calendar"><Icon name="sparkle" size={14} />Tailor &amp; prep</button>
                       <button className="icon-btn" aria-label="Delete row" title="Delete row" onClick={() => setConfirmId(r.id)}><Icon name="trash" size={16} /></button>
                     </span>
                   )}
@@ -223,7 +223,7 @@ export default function Tracker() {
         )}
       </div>
       {prepApp && <PrepDrawer key={prepApp.id} app={prepApp} onClose={() => setPrepId(null)} onSave={(patch) => save(prepApp.id, patch)} />}
-      <p className="muted small">Tip: set a row to “Applied” and the date applied and a follow-up one week later are filled in for you.</p>
+      <p className="muted small">Click <strong>Tailor &amp; prep</strong> on any job for a tailored résumé and cover letter, interview prep and more. Tip: set a row to “Applied” and the date applied and a follow-up one week later are filled in for you.</p>
     </div>
   )
 }

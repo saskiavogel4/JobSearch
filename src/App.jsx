@@ -34,7 +34,8 @@ export default function App() {
         <Route path="jobs" element={<Jobs />} />
         <Route path="documents" element={<Documents />} />
         <Route path="tracker" element={<Tracker />} />
-        <Route path="settings" element={<Settings />} />
+        <Route path="account" element={<Settings />} />
+        <Route path="settings" element={<Navigate to="/app/account" replace />} />
         <Route path="progress" element={<Progress />} />
         <Route path="extension" element={<Extension />} />
       </Route>

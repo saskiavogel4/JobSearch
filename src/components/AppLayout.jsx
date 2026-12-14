@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Brand from './Brand.jsx'
 import Icon from './Icon.jsx'
 import { useAuth, firstName } from '../lib/auth.jsx'
@@ -10,12 +10,14 @@ const nav = [
   { to: '/app/documents', label: 'My documents', icon: 'file' },
   { to: '/app/tracker', label: 'Tracker', icon: 'table' },
   { to: '/app/progress', label: 'Progress', icon: 'chart' },
-  { to: '/app/settings', label: 'Personalize', icon: 'palette' },
+  { to: '/app/account', label: 'My Account', icon: 'user' },
   { to: '/app/extension', label: 'Browser extension', icon: 'external' },
 ]
 
 export default function AppLayout() {
-  const { user, signOut, demo } = useAuth()
+  const { user, signOut, demo, trial } = useAuth()
+  const location = useLocation()
+  const locked = trial.expired && location.pathname !== '/app/account'
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
 
@@ -56,10 +58,26 @@ export default function AppLayout() {
             <Icon name="menu" />
           </button>
           <span className="mobile-only"><Brand to="/app" /></span>
-          {demo && <span className="pill pill-warn">Demo mode · data stays in this browser</span>}
+          <span className="row gap-xs wrap-tight">
+            {demo && <span className="pill pill-warn">Demo mode · data stays in this browser</span>}
+            {!trial.expired && trial.endsAt && (
+              <Link to="/app/account#plan" className="pill" title={`Free trial ends ${trial.endsAt.toLocaleDateString()}`}>
+                Free trial · {trial.daysLeft} {trial.daysLeft === 1 ? 'day' : 'days'} left
+              </Link>
+            )}
+          </span>
         </header>
         <main className="content">
-          <Outlet />
+          {locked ? (
+            <div className="card empty trial-ended">
+              <Icon name="lock" size={28} />
+              <h2>Your 7-day free trial has ended</h2>
+              <p className="muted">Thank you for trying {'Stride'}. Your documents and tracker are saved. Paid plans are coming soon, and you’ll be able to pick up right where you left off.</p>
+              <Link to="/app/account" className="btn btn-ghost">Go to My Account</Link>
+            </div>
+          ) : (
+            <Outlet />
+          )}
         </main>
       </div>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}

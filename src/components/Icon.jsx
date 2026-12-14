@@ -30,6 +30,7 @@ const paths = {
   alert: <><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18v.5" /></>,
   chat: <path d="M4 5h16v11H9l-5 4z" />,
   chart: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>,
   shield: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
 }
 

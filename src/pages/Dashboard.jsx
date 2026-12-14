@@ -41,7 +41,7 @@ export default function Dashboard() {
 
   const steps = [
     { done: true, label: 'Create your account' },
-    { done: hasPrefs, label: 'Tell us what you are looking for', to: '/app/settings#preferences' },
+    { done: hasPrefs, label: 'Tell us what you are looking for', to: '/app/account#preferences' },
     { done: docCount > 0, label: 'Upload your résumé', to: '/app/documents' },
     { done: apps.length > 0, label: 'Add your first job to the tracker', to: '/app/jobs' },
   ]
@@ -110,7 +110,7 @@ export default function Dashboard() {
           </div>
           {!hasPrefs && (
             <div className="notice">
-              These are sample jobs. <Link to="/app/settings#preferences">Set your preferences</Link> so we can find real matches once job search is connected.
+              These are sample jobs. <Link to="/app/account#preferences">Set your preferences</Link> so we can find real matches once job search is connected.
             </div>
           )}
           <div className="grid-jobs">

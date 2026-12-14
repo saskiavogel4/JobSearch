@@ -33,7 +33,7 @@ export default function Landing() {
         <Brand />
         <div className="row gap-sm">
           <Link to="/signin" className="btn btn-ghost">Sign in</Link>
-          <Link to="/signup" className="btn btn-primary">Create account</Link>
+          <Link to="/signup" className="btn btn-primary">Try free for 7 days</Link>
         </div>
       </header>
 
@@ -45,7 +45,7 @@ export default function Landing() {
           honestly, and keeps track of it all, so you can spend your energy on the parts that matter.
         </p>
         <div className="row gap-sm center">
-          <Link to="/signup" className="btn btn-primary btn-lg">Get started, it's free</Link>
+          <Link to="/signup" className="btn btn-primary btn-lg">Start your 7-day free trial</Link>
           <Link to="/signin" className="btn btn-ghost btn-lg">I already have an account</Link>
         </div>
         <p className="reassure"><Icon name="heart" size={15} /> If you've sent 100 applications and heard nothing back, it's not just you.</p>

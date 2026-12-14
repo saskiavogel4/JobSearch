@@ -46,7 +46,7 @@ export default function SignUp() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Takes 30 seconds. No credit card."
+      subtitle="7 days free, including up to 7 AI tailorings a day. No credit card."
       footer={<>Already have an account? <Link to="/signin">Sign in</Link></>}
     >
       <form onSubmit={onSubmit} className="form">

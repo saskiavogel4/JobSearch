@@ -15,13 +15,25 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() +
 
 /* ---------- Profile (preferences, theme, notification setting) ---------- */
 export async function loadProfile(userId) {
-  if (demo) return ls.get('stride.profile', { prefs: {}, theme: null, notify_daily: false })
+  if (demo) {
+    const p = ls.get('stride.profile', { prefs: {}, theme: null, notify_daily: false })
+    if (!p.trial_ends_at) { p.trial_ends_at = new Date(Date.now() + 7 * 86400000).toISOString(); ls.set('stride.profile', p) }
+    return p
+  }
   const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
   if (error) throw error
   if (data) return data
   const { data: created, error: e2 } = await supabase.from('profiles').insert({ id: userId }).select().single()
   if (e2) throw e2
   return created
+}
+
+/** How many AI drafts the user has used today (server-counted). */
+export async function aiUsedToday(userId) {
+  if (demo) return 0
+  const today = new Date().toISOString().slice(0, 10)
+  const { data } = await supabase.from('ai_usage').select('count').eq('user_id', userId).eq('day', today).maybeSingle()
+  return data?.count || 0
 }
 
 export async function saveProfile(userId, patch) {

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import { useAuth } from '../lib/auth.jsx'
+import { aiUsedToday } from '../lib/db.js'
+import { DAILY_AI_LIMIT, FEATURES, TRIAL_DAYS } from '../config.js'
 import { ACCENTS, FONTS, WIDGETS, useTheme } from '../lib/theme.jsx'
 import { CANDIDATE_TYPES, CONTRACTS, INDUSTRIES, WORKPLACES } from '../lib/jobFilters.js'
 import {
@@ -98,6 +100,37 @@ function Notifications() {
   )
 }
 
+function Plan() {
+  const { trial, user } = useAuth()
+  const [used, setUsed] = useState(0)
+  useEffect(() => { if (user) aiUsedToday(user.id).then(setUsed).catch(() => {}) }, [user])
+  const left = Math.max(0, DAILY_AI_LIMIT - used)
+  return (
+    <section className="card stack" id="plan">
+      <h2 className="row gap-xs"><Icon name="sparkle" size={18} /> Your plan</h2>
+      <div className="setting">
+        <div>
+          <strong>Free trial</strong>
+          <p className="muted small">
+            {trial.expired
+              ? 'Your free trial has ended. Paid plans are coming soon.'
+              : `${TRIAL_DAYS} days free. ${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left${trial.endsAt ? `, ends ${trial.endsAt.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}` : ''}.`}
+          </p>
+        </div>
+        <span className={`pill ${trial.expired ? 'pill-warn' : ''}`}>{trial.expired ? 'Ended' : 'Active'}</span>
+      </div>
+      <div className="setting">
+        <div style={{ flex: 1 }}>
+          <strong>AI tailorings today</strong>
+          <p className="muted small">Résumés, cover letters, interview prep and networking messages. Up to {DAILY_AI_LIMIT} a day; resets at midnight (UTC).</p>
+          <div className="plan-meter" aria-hidden="true"><span style={{ width: `${(Math.min(used, DAILY_AI_LIMIT) / DAILY_AI_LIMIT) * 100}%` }} /></div>
+        </div>
+        <span className="pill">{left} of {DAILY_AI_LIMIT} left</span>
+      </div>
+    </section>
+  )
+}
+
 function AccountSecurity() {
   const { updatePassword, demo, user } = useAuth()
   const [pw, setPw] = useState('')
@@ -160,9 +193,57 @@ export default function Settings() {
   return (
     <div className="stack-lg">
       <section className="page-head">
-        <h1>Personalize</h1>
-        <p className="muted">Make Stride look and work the way you like. Your look is saved to your account, so it follows you to every device.</p>
+        <h1>My Account</h1>
+        <p className="muted">Your plan, what you're looking for, and how Stride looks. Everything is saved to your account, so it follows you to every device.</p>
       </section>
+
+      <Plan />
+
+      <form className="card stack" id="preferences" onSubmit={onSave}>
+        <h2>What you're looking for</h2>
+        <p className="muted small">We use this to rank jobs and set your default filters.</p>
+        <label className="field">
+          <span>Your name</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <div className="grid-2">
+          <label className="field">
+            <span>Roles or job titles</span>
+            <input value={prefs.roles} onChange={setP('roles')} placeholder="e.g. Marketing coordinator, Data analyst" />
+          </label>
+          <label className="field">
+            <span>Location</span>
+            <input value={prefs.location} onChange={setP('location')} placeholder="e.g. Columbus, OH or Tampa, FL" />
+          </label>
+          <label className="field">
+            <span>Minimum yearly salary (USD)</span>
+            <input type="number" min="0" step="1000" value={prefs.minSalary} onChange={setP('minSalary')} placeholder="45000" />
+          </label>
+          <label className="field">
+            <span>I am a…</span>
+            <select value={prefs.candidateType} onChange={setP('candidateType')}>
+              {CANDIDATE_TYPES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+          </label>
+        </div>
+        <label className="field">
+          <span>My skills (comma separated)</span>
+          <input value={(prefs.skills || []).join(', ')} onChange={(e) => setPrefs({ ...prefs, skills: e.target.value.split(',').map((x) => x.trimStart()) })}
+            placeholder="e.g. SQL, Excel, Canva, customer service, Python" />
+          <small className="muted">Used with your uploaded résumé to calculate match scores and spot missing skills.</small>
+        </label>
+        <div className="field"><span>Workplace</span><Chips options={WORKPLACES} value={prefs.workplace} onChange={setV('workplace')} /></div>
+        <div className="field"><span>Contract types</span><Chips options={CONTRACTS} value={prefs.contracts} onChange={setV('contracts')} /></div>
+        <div className="field"><span>Fields / industries</span><Chips options={INDUSTRIES} value={prefs.industries} onChange={setV('industries')} /></div>
+        <label className="check">
+          <input type="checkbox" checked={prefs.entryLevelOnly} onChange={setP('entryLevelOnly')} />
+          <span>Hide “entry level” jobs that ask for 3+ years of experience</span>
+        </label>
+        <div className="row gap-sm">
+          <button className="btn btn-primary">Save preferences</button>
+          <span className="muted small" aria-live="polite">{status}</span>
+        </div>
+      </form>
 
       <section className="card stack">
         <h2>Look &amp; feel</h2>
@@ -225,53 +306,8 @@ export default function Settings() {
         <div><button type="button" className="link-btn" onClick={reset}>Reset look and layout to default</button></div>
       </section>
 
-      <form className="card stack" id="preferences" onSubmit={onSave}>
-        <h2>What you're looking for</h2>
-        <p className="muted small">We use this to rank jobs and set your default filters.</p>
-        <label className="field">
-          <span>Your name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <div className="grid-2">
-          <label className="field">
-            <span>Roles or job titles</span>
-            <input value={prefs.roles} onChange={setP('roles')} placeholder="e.g. Marketing coordinator, Data analyst" />
-          </label>
-          <label className="field">
-            <span>Location</span>
-            <input value={prefs.location} onChange={setP('location')} placeholder="e.g. Columbus, OH or Tampa, FL" />
-          </label>
-          <label className="field">
-            <span>Minimum yearly salary (USD)</span>
-            <input type="number" min="0" step="1000" value={prefs.minSalary} onChange={setP('minSalary')} placeholder="45000" />
-          </label>
-          <label className="field">
-            <span>I am a…</span>
-            <select value={prefs.candidateType} onChange={setP('candidateType')}>
-              {CANDIDATE_TYPES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-            </select>
-          </label>
-        </div>
-        <label className="field">
-          <span>My skills (comma separated)</span>
-          <input value={(prefs.skills || []).join(', ')} onChange={(e) => setPrefs({ ...prefs, skills: e.target.value.split(',').map((x) => x.trimStart()) })}
-            placeholder="e.g. SQL, Excel, Canva, customer service, Python" />
-          <small className="muted">Used with your uploaded résumé to calculate match scores and spot missing skills.</small>
-        </label>
-        <div className="field"><span>Workplace</span><Chips options={WORKPLACES} value={prefs.workplace} onChange={setV('workplace')} /></div>
-        <div className="field"><span>Contract types</span><Chips options={CONTRACTS} value={prefs.contracts} onChange={setV('contracts')} /></div>
-        <div className="field"><span>Fields / industries</span><Chips options={INDUSTRIES} value={prefs.industries} onChange={setV('industries')} /></div>
-        <label className="check">
-          <input type="checkbox" checked={prefs.entryLevelOnly} onChange={setP('entryLevelOnly')} />
-          <span>Hide “entry level” jobs that ask for 3+ years of experience</span>
-        </label>
-        <div className="row gap-sm">
-          <button className="btn btn-primary">Save preferences</button>
-          <span className="muted small" aria-live="polite">{status}</span>
-        </div>
-      </form>
 
-      <Notifications />
+      {FEATURES.notifications && <Notifications />}
       <AccountSecurity />
     </div>
   )

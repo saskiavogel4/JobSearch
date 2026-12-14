@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured } from './supabase.js'
 import { loadProfile, saveProfile } from './db.js'
 import { useTheme } from './theme.jsx'
+import { TRIAL_DAYS } from '../config.js'
 
 const AuthContext = createContext(null)
 const DEMO_KEY = 'stride.demoUser'
@@ -118,6 +119,17 @@ export function AuthProvider({ children }) {
 
   const prefs = { ...defaultPrefs, ...(profile?.prefs || {}) }
 
+  // Free trial: the end date comes from the database (set at sign-up, not editable by users).
+  const trialEndsAt = profile?.trial_ends_at
+    ? new Date(profile.trial_ends_at)
+    : user?.created_at ? new Date(new Date(user.created_at).getTime() + TRIAL_DAYS * 86400000) : null
+  const trialMsLeft = trialEndsAt ? trialEndsAt.getTime() - Date.now() : TRIAL_DAYS * 86400000
+  const trial = {
+    endsAt: trialEndsAt,
+    daysLeft: Math.max(0, Math.ceil(trialMsLeft / 86400000)),
+    expired: Boolean(profile) && trialMsLeft <= 0,
+  }
+
   async function updateProfile(patch) {
     const next = await saveProfile(userId, patch)
     setProfile((p) => ({ ...p, ...next }))
@@ -138,14 +150,14 @@ export function AuthProvider({ children }) {
   }
 
   function demoSignIn(email, fullName) {
-    const u = { id: 'demo', email: email || 'you@example.com', user_metadata: { full_name: fullName || 'Demo user' }, demo: true }
+    const u = { id: 'demo', email: email || 'you@example.com', created_at: new Date().toISOString(), user_metadata: { full_name: fullName || 'Demo user' }, demo: true }
     sessionStorage.setItem(DEMO_KEY, JSON.stringify(u))
     setUser(u)
     return {}
   }
 
   const value = {
-    user, loading, demo, profile, prefs,
+    user, loading, demo, profile, prefs, trial,
     signUp, signIn, signOut, sendPasswordReset, updatePassword,
     savePrefs, updateProfile, updateName,
   }
