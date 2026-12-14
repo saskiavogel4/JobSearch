@@ -28,6 +28,7 @@ const paths = {
   table: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 4v16" /></>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
   alert: <><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18v.5" /></>,
+  mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>,
   chat: <path d="M4 5h16v11H9l-5 4z" />,
   chart: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>,

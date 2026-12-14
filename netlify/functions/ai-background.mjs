@@ -28,6 +28,59 @@ const TASKS = {
       'connect two or three real experiences to the job\'s needs; close with a simple call to action. Use [Hiring Manager] if no name is known. ' +
       'Output Markdown: the letter only, then "## Notes for you" with up to 3 bullets on anything to personalize.',
   },
+  mock_questions: {
+    mock: true,
+    countsTowardLimit: false,
+    schema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['questions'],
+      properties: { questions: { type: 'array', items: { type: 'string' } } },
+    },
+    system:
+      'You are a friendly, encouraging hiring manager running a spoken mock interview for a recent graduate. ' +
+      'Write interview questions tailored to the job, the company and its industry. Mix: one warm-up ("tell me about yourself" style), ' +
+      'behavioral questions, role- and industry-specific questions, and one motivation question. Questions must be natural to say out loud, ' +
+      'one sentence each (two at most), no lists, no parentheses, no abbreviations a voice would stumble on. ' +
+      'If candidate documents are provided, you may reference real items from them (e.g. a named project) in one or two questions. ' +
+      'Return exactly the number of questions requested.',
+  },
+  mock_feedback: {
+    mock: true,
+    countsTowardLimit: true,
+    schema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['score', 'summary', 'strengths', 'improvements', 'answers'],
+      properties: {
+        score: { type: 'integer', description: 'Overall readiness 1-10' },
+        summary: { type: 'string' },
+        strengths: { type: 'array', items: { type: 'string' } },
+        improvements: { type: 'array', items: { type: 'string' } },
+        answers: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['question', 'went_well', 'to_improve', 'stronger_answer_idea'],
+            properties: {
+              question: { type: 'string' },
+              went_well: { type: 'string' },
+              to_improve: { type: 'string' },
+              stronger_answer_idea: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+    system:
+      'You are a kind, honest interview coach giving feedback after a spoken mock interview for a recent graduate. ' +
+      'Answers were transcribed by speech recognition, so ignore small transcription errors and missing punctuation. ' +
+      'Judge structure (situation, task, action, result), relevance to this job, specificity, and confidence. Be encouraging but concrete. ' +
+      'strengths: 2-4 items. improvements: 2-4 actionable items. For each answer: one sentence on what went well, one on what to improve, ' +
+      'and a stronger-answer idea that uses ONLY facts the candidate said or that appear in their documents (never invent experience). ' +
+      'If an answer is empty, say so gently. summary: 2-3 sentences, warm and direct. score: overall readiness from 1 to 10.',
+  },
   interview: {
     system:
       'You are a supportive career coach for recent graduates. Write interview preparation for the job described. ' +
@@ -76,12 +129,21 @@ export default async (req) => {
 
   if (!task) return fail('Unknown request.')
 
-  // 2. Load the application and the user's documents server-side (never trust client-sent text).
-  const { data: app } = await admin.from('applications').select('*').eq('id', appId).eq('user_id', userId).maybeSingle()
+  // 2. Load the job and the user's documents server-side (never trust client-sent text for these).
+  const clip = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '')
+  let app = null
+  if (/^[0-9a-f-]{36}$/i.test(appId)) {
+    const { data } = await admin.from('applications').select('*').eq('id', appId).eq('user_id', userId).maybeSingle()
+    app = data
+  }
+  if (!app && task.mock) {
+    // Mock interview without a tracked job: a general interview for the role and industry the user picked.
+    app = { title: clip(body.role, 120) || 'Entry-level role', company: '', location: '', job_description: clip(body.industry, 120) ? `Industry: ${clip(body.industry, 120)}` : '' }
+  }
   if (!app) return fail('Job not found in your tracker.')
   const { data: docs } = await admin.from('documents').select('kind, name, parsed_text').eq('user_id', userId)
   const docText = (docs || []).filter((d) => d.parsed_text).map((d) => `### ${d.kind}: ${d.name}\n${d.parsed_text}`).join('\n\n').slice(0, 80000)
-  if (!docText) return fail('Upload your résumé (PDF, Word or text) in My documents first, so everything is based on your real experience.')
+  if (!docText && !task.mock) return fail('Upload your résumé (PDF, Word or text) in My documents first, so everything is based on your real experience.')
 
   // 3. Free trial still active?
   const { data: profile } = await admin.from('profiles').select('trial_ends_at').eq('id', userId).maybeSingle()
@@ -89,23 +151,38 @@ export default async (req) => {
     return fail('Your 7-day free trial has ended. Paid plans are coming soon.')
   }
 
-  // 4. Daily limit.
+  // 4. Daily limit (a whole mock interview counts once, when feedback is requested).
   const limit = Number(env.AI_DAILY_LIMIT || 7)
-  const { error: limitErr } = await admin.rpc('bump_ai_usage', { p_user: userId, p_limit: limit })
-  if (limitErr) return fail(`You've used all ${limit} AI tailorings for today. They reset at midnight (UTC).`)
+  if (task.countsTowardLimit !== false) {
+    const { error: limitErr } = await admin.rpc('bump_ai_usage', { p_user: userId, p_limit: limit })
+    if (limitErr) return fail(`You've used all ${limit} AI tailorings for today. They reset at midnight (UTC).`)
+  }
 
   // 5. Ask Claude.
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY })
+  let extra = ''
+  if (body.task === 'mock_questions') {
+    const n = Math.min(10, Math.max(3, Number(body.count) || 6))
+    extra = `\n\nWrite exactly ${n} questions.`
+  }
+  if (body.task === 'mock_feedback') {
+    const turns = Array.isArray(body.transcript) ? body.transcript.slice(0, 12) : []
+    if (!turns.length) return fail('No answers were recorded.')
+    extra = '\n\n<interview_transcript>\n' + turns.map((t, i) => `Q${i + 1}: ${clip(t.q, 400)}\nA${i + 1}: ${clip(t.a, 3000) || '(no answer)'}`).join('\n\n') + '\n</interview_transcript>'
+  }
   const job = `Job title: ${app.title}\nCompany: ${app.company}\nLocation: ${app.location || ''}\nContact: ${app.contact || ''}\n\nJob description:\n${app.job_description || '(not provided; infer only from the title)'}`
   try {
     const stream = client.beta.messages.stream({
       model: MODEL,
       max_tokens: 64000,
-      output_config: { effort: ['resume', 'cover_letter'].includes(body.task) ? 'medium' : 'low' },
+      output_config: {
+        effort: ['resume', 'cover_letter', 'mock_feedback'].includes(body.task) ? 'medium' : 'low',
+        ...(task.schema ? { format: { type: 'json_schema', schema: task.schema } } : {}),
+      },
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
       system: task.system,
-      messages: [{ role: 'user', content: `<candidate_documents>\n${docText}\n</candidate_documents>\n\n<job>\n${job}\n</job>` }],
+      messages: [{ role: 'user', content: `<candidate_documents>\n${docText || '(none uploaded)'}\n</candidate_documents>\n\n<job>\n${job}\n</job>${extra}` }],
     })
     const response = await stream.finalMessage()
     if (response.stop_reason === 'refusal') return fail('This request could not be completed. Try editing the job description.')

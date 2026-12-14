@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
 import { runAi } from '../lib/ai.js'
@@ -140,6 +141,11 @@ export default function PrepDrawer({ app, onClose, onSave }) {
               {!desc && <p className="notice small">Tip: paste the job description in the “Job description” tab first for a much better result.</p>}
               <Generated key={tailorTask} task={tailorTask} app={{ ...app, job_description: desc }} onSave={onSave} onUsed={refreshUsed} />
             </div>
+          )}
+          {tab === 'interview' && (
+            <Link to={`/app/interview?job=${app.id}`} className="btn btn-soft" style={{ alignSelf: 'flex-start' }}>
+              <Icon name="mic" size={16} />Practice out loud with a mock interview
+            </Link>
           )}
           {tab === 'interview' && <Generated key="i" task="interview" app={{ ...app, job_description: desc }} onUsed={refreshUsed} />}
           {tab === 'networking' && <Generated key="n" task="networking" app={app} onUsed={refreshUsed} />}

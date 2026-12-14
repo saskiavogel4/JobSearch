@@ -16,7 +16,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
  * Starts an AI draft in the background function and waits for the result.
  * Returns { text } or { notConfigured: true }; throws with a friendly message on errors.
  */
-export async function runAi(task, applicationId) {
+export async function runAi(task, applicationId, extra = {}) {
   const status = await aiStatus()
   if (!status.configured) return { notConfigured: true }
   const { data } = await supabase.auth.getSession()
@@ -25,7 +25,7 @@ export async function runAi(task, applicationId) {
   const res = await fetch('/.netlify/functions/ai-background', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ task, applicationId, jobId }),
+    body: JSON.stringify({ ...extra, task, applicationId, jobId }),
   })
   if (!res.ok && res.status !== 202) throw new Error('Could not start the AI draft. Please try again.')
 
