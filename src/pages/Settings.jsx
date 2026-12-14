@@ -2,15 +2,17 @@ import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import { useAuth } from '../lib/auth.jsx'
-import { ACCENTS, useTheme } from '../lib/theme.jsx'
+import { ACCENTS, FONTS, WIDGETS, useTheme } from '../lib/theme.jsx'
+import { CANDIDATE_TYPES, CONTRACTS, INDUSTRIES, WORKPLACES } from '../lib/jobFilters.js'
+import {
+  currentSubscription, disablePush, enablePush, isIos, isStandalone, pushConfigured, pushSupported, sendTestNotification,
+} from '../lib/push.js'
 
-const WORKPLACES = ['Remote', 'Hybrid', 'On-site']
-
-function Segmented({ value, options, onChange }) {
+function Segmented({ value, options, onChange, label }) {
   return (
-    <div className="segmented" role="radiogroup">
+    <div className="segmented" role="radiogroup" aria-label={label}>
       {options.map((o) => (
-        <button key={o.value} role="radio" aria-checked={value === o.value}
+        <button type="button" key={String(o.value)} role="radio" aria-checked={value === o.value}
           className={value === o.value ? 'on' : ''} onClick={() => onChange(o.value)}>
           {o.label}
         </button>
@@ -19,20 +21,128 @@ function Segmented({ value, options, onChange }) {
   )
 }
 
+function Setting({ title, hint, children }) {
+  return (
+    <div className="setting">
+      <div><strong>{title}</strong>{hint && <p className="muted small">{hint}</p>}</div>
+      <div className="setting-control">{children}</div>
+    </div>
+  )
+}
+
+function Chips({ options, value, onChange }) {
+  const toggle = (o) => onChange(value.includes(o) ? value.filter((x) => x !== o) : [...value, o])
+  return (
+    <div className="chips">
+      {options.map((o) => (
+        <button type="button" key={o} className={`chip ${value.includes(o) ? 'on' : ''}`} onClick={() => toggle(o)}>{o}</button>
+      ))}
+    </div>
+  )
+}
+
+function Notifications() {
+  const { profile, updateProfile, demo } = useAuth()
+  const [on, setOn] = useState(false)
+  const [msg, setMsg] = useState('')
+  const supported = pushSupported()
+
+  useEffect(() => {
+    currentSubscription().then((s) => setOn(Boolean(s) && profile?.notify_daily !== false)).catch(() => {})
+  }, [profile?.notify_daily])
+
+  async function toggle() {
+    setMsg('')
+    try {
+      if (on) {
+        await disablePush()
+        await updateProfile({ notify_daily: false })
+        setOn(false)
+        setMsg('Daily notifications are off.')
+      } else {
+        await enablePush()
+        await updateProfile({ notify_daily: true })
+        setOn(true)
+        setMsg('You’re all set. Expect one update a day, around 8 AM Eastern.')
+      }
+    } catch (e) {
+      setMsg(e.message)
+    }
+  }
+
+  return (
+    <section className="card stack" id="notifications">
+      <h2 className="row gap-xs"><Icon name="bell" size={18} /> Notifications</h2>
+      <Setting title="Daily update on this device" hint="One notification a day with new job matches and follow-ups that are due. Never more.">
+        <button type="button" className={`switch ${on ? 'on' : ''}`} role="switch" aria-checked={on} onClick={toggle}
+          disabled={!supported || (!pushConfigured() && !on) || demo}>
+          <span />
+        </button>
+      </Setting>
+      {!supported && <p className="muted small">This browser doesn’t support notifications.</p>}
+      {supported && !pushConfigured() && <p className="muted small">Notifications will be available once the site owner finishes setting them up.</p>}
+      {demo && <p className="muted small">Notifications need a real account (demo mode can’t receive them).</p>}
+      {isIos() && !isStandalone() && (
+        <p className="notice small">On iPhone or iPad: tap Share → <strong>Add to Home Screen</strong>, open Stride from there, then turn this on.</p>
+      )}
+      {msg && <p className="small" aria-live="polite">{msg}</p>}
+      {supported && (
+        <div>
+          <button type="button" className="link-btn" onClick={() => sendTestNotification().catch((e) => setMsg(e.message))}>
+            Send me a test notification
+          </button>
+        </div>
+      )}
+      <p className="muted small">You can turn notifications on separately on each device: your phone, your laptop, and so on.</p>
+    </section>
+  )
+}
+
+function AccountSecurity() {
+  const { updatePassword, demo, user } = useAuth()
+  const [pw, setPw] = useState('')
+  const [msg, setMsg] = useState('')
+  async function onSubmit(e) {
+    e.preventDefault()
+    if (pw.length < 8) return setMsg('Use at least 8 characters.')
+    try {
+      await updatePassword(pw)
+      setPw('')
+      setMsg('Password updated ✓')
+    } catch (err) {
+      setMsg(err.message)
+    }
+  }
+  return (
+    <form className="card stack" onSubmit={onSubmit}>
+      <h2 className="row gap-xs"><Icon name="lock" size={18} /> Account &amp; security</h2>
+      <p className="muted small">Signed in as {user?.email}.</p>
+      <div className="row gap-sm wrap">
+        <input type="password" className="text-input" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New password" autoComplete="new-password" disabled={demo} />
+        <button className="btn btn-ghost" disabled={demo}>Change password</button>
+        <span className="small" aria-live="polite">{msg}</span>
+      </div>
+    </form>
+  )
+}
+
 export default function Settings() {
   const { theme, update, reset } = useTheme()
-  const { user, getPrefs, savePrefs, updateName } = useAuth()
-  const [prefs, setPrefs] = useState(getPrefs())
+  const { user, prefs: savedPrefs, savePrefs, updateName, profile } = useAuth()
+  const [prefs, setPrefs] = useState(savedPrefs)
   const [name, setName] = useState(user?.user_metadata?.full_name || '')
   const [status, setStatus] = useState('')
   const location = useLocation()
+
+  useEffect(() => { setPrefs(savedPrefs) }, [profile]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (location.hash) document.querySelector(location.hash)?.scrollIntoView({ behavior: 'smooth' })
+    if (location.hash) setTimeout(() => document.querySelector(location.hash)?.scrollIntoView({ behavior: 'smooth' }), 50)
   }, [location.hash])
 
   const setP = (k) => (e) => setPrefs({ ...prefs, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
-  const toggleWorkplace = (w) =>
-    setPrefs((p) => ({ ...p, workplace: p.workplace.includes(w) ? p.workplace.filter((x) => x !== w) : [...p.workplace, w] }))
+  const setV = (k) => (v) => setPrefs({ ...prefs, [k]: v })
+  const toggleWidget = (id) =>
+    update({ widgets: theme.widgets.includes(id) ? theme.widgets.filter((w) => w !== id) : [...theme.widgets, id] })
 
   async function onSave(e) {
     e.preventDefault()
@@ -51,44 +161,73 @@ export default function Settings() {
     <div className="stack-lg">
       <section className="page-head">
         <h1>Personalize</h1>
-        <p className="muted">Make it look and work the way you like. Changes apply instantly.</p>
+        <p className="muted">Make Stride look and work the way you like. Your look is saved to your account, so it follows you to every device.</p>
       </section>
 
       <section className="card stack">
         <h2>Look &amp; feel</h2>
-        <div className="setting">
-          <div><strong>Accent color</strong><p className="muted small">Used for buttons, highlights and links.</p></div>
+        <Setting title="Accent color" hint="Buttons, highlights and links.">
           <div className="swatches">
             {ACCENTS.map((a) => (
-              <button key={a.id} className={`swatch ${theme.accent === a.id ? 'on' : ''}`}
-                style={{ '--swatch': a.color }} onClick={() => update({ accent: a.id })}
-                aria-label={a.name} title={a.name}>
+              <button type="button" key={a.id} className={`swatch ${theme.accent === a.id ? 'on' : ''}`}
+                style={{ '--swatch': a.color }} onClick={() => update({ accent: a.id })} aria-label={a.name} title={a.name}>
                 {theme.accent === a.id && <Icon name="check" size={14} />}
               </button>
             ))}
+            <label className={`swatch swatch-custom ${theme.accent === 'custom' ? 'on' : ''}`} style={{ '--swatch': theme.customAccent }} title="Pick your own color">
+              <input type="color" value={theme.customAccent} onChange={(e) => update({ accent: 'custom', customAccent: e.target.value })} aria-label="Custom color" />
+              {theme.accent === 'custom' ? <Icon name="check" size={14} /> : <Icon name="plus" size={14} />}
+            </label>
           </div>
-        </div>
-        <div className="setting">
-          <div><strong>Appearance</strong><p className="muted small">Light, dark, or match your device.</p></div>
-          <Segmented value={theme.mode} onChange={(v) => update({ mode: v })}
+        </Setting>
+        <Setting title="Appearance" hint="Light, dark, or match your device.">
+          <Segmented label="Appearance" value={theme.mode} onChange={(v) => update({ mode: v })}
             options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'Auto' }]} />
-        </div>
-        <div className="setting">
-          <div><strong>Text size</strong><p className="muted small">Larger text is easier on tired eyes.</p></div>
-          <Segmented value={theme.textSize} onChange={(v) => update({ textSize: v })}
-            options={[{ value: 'normal', label: 'Normal' }, { value: 'large', label: 'Large' }]} />
-        </div>
-        <div className="setting">
-          <div><strong>Density</strong><p className="muted small">How much space between things.</p></div>
-          <Segmented value={theme.density} onChange={(v) => update({ density: v })}
+        </Setting>
+        <Setting title="Font" hint="Pick the style that's easiest for you to read.">
+          <Segmented label="Font" value={theme.font} onChange={(v) => update({ font: v })} options={FONTS.map((f) => ({ value: f.id, label: f.name }))} />
+        </Setting>
+        <Setting title="Text size">
+          <Segmented label="Text size" value={theme.textSize} onChange={(v) => update({ textSize: v })}
+            options={[{ value: 'small', label: 'Small' }, { value: 'normal', label: 'Normal' }, { value: 'large', label: 'Large' }, { value: 'xlarge', label: 'Extra large' }]} />
+        </Setting>
+        <Setting title="Corners">
+          <Segmented label="Corners" value={theme.corners} onChange={(v) => update({ corners: v })}
+            options={[{ value: 'sharp', label: 'Sharp' }, { value: 'soft', label: 'Soft' }, { value: 'round', label: 'Round' }]} />
+        </Setting>
+        <Setting title="Density" hint="How much space between things.">
+          <Segmented label="Density" value={theme.density} onChange={(v) => update({ density: v })}
             options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]} />
-        </div>
-        <div><button className="link-btn" onClick={reset}>Reset to default look</button></div>
+        </Setting>
+        <Setting title="High contrast" hint="Stronger text and borders.">
+          <button type="button" className={`switch ${theme.contrast === 'high' ? 'on' : ''}`} role="switch" aria-checked={theme.contrast === 'high'}
+            onClick={() => update({ contrast: theme.contrast === 'high' ? 'normal' : 'high' })}><span /></button>
+        </Setting>
+        <Setting title="Reduce motion" hint="Turn off animations.">
+          <button type="button" className={`switch ${theme.reduceMotion ? 'on' : ''}`} role="switch" aria-checked={theme.reduceMotion}
+            onClick={() => update({ reduceMotion: !theme.reduceMotion })}><span /></button>
+        </Setting>
+      </section>
+
+      <section className="card stack">
+        <h2>Layout</h2>
+        <Setting title="Open the app on" hint="The page you see first after signing in.">
+          <Segmented label="Start page" value={theme.startPage} onChange={(v) => update({ startPage: v })}
+            options={[{ value: '/app', label: 'Home' }, { value: '/app/jobs', label: 'Jobs' }, { value: '/app/tracker', label: 'Tracker' }]} />
+        </Setting>
+        <Setting title="Home page sections" hint="Show only what helps you.">
+          <div className="chips">
+            {WIDGETS.map((w) => (
+              <button type="button" key={w.id} className={`chip ${theme.widgets.includes(w.id) ? 'on' : ''}`} onClick={() => toggleWidget(w.id)}>{w.name}</button>
+            ))}
+          </div>
+        </Setting>
+        <div><button type="button" className="link-btn" onClick={reset}>Reset look and layout to default</button></div>
       </section>
 
       <form className="card stack" id="preferences" onSubmit={onSave}>
         <h2>What you're looking for</h2>
-        <p className="muted small">We use this to rank jobs. You can change it any time.</p>
+        <p className="muted small">We use this to rank jobs and set your default filters.</p>
         <label className="field">
           <span>Your name</span>
           <input value={name} onChange={(e) => setName(e.target.value)} />
@@ -103,18 +242,19 @@ export default function Settings() {
             <input value={prefs.location} onChange={setP('location')} placeholder="e.g. Columbus, OH or Tampa, FL" />
           </label>
           <label className="field">
-            <span>Minimum yearly salary</span>
+            <span>Minimum yearly salary (USD)</span>
             <input type="number" min="0" step="1000" value={prefs.minSalary} onChange={setP('minSalary')} placeholder="45000" />
           </label>
-          <div className="field">
-            <span>Workplace</span>
-            <div className="chips">
-              {WORKPLACES.map((w) => (
-                <button type="button" key={w} className={`chip ${prefs.workplace.includes(w) ? 'on' : ''}`} onClick={() => toggleWorkplace(w)}>{w}</button>
-              ))}
-            </div>
-          </div>
+          <label className="field">
+            <span>I am a…</span>
+            <select value={prefs.candidateType} onChange={setP('candidateType')}>
+              {CANDIDATE_TYPES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+          </label>
         </div>
+        <div className="field"><span>Workplace</span><Chips options={WORKPLACES} value={prefs.workplace} onChange={setV('workplace')} /></div>
+        <div className="field"><span>Contract types</span><Chips options={CONTRACTS} value={prefs.contracts} onChange={setV('contracts')} /></div>
+        <div className="field"><span>Fields / industries</span><Chips options={INDUSTRIES} value={prefs.industries} onChange={setV('industries')} /></div>
         <label className="check">
           <input type="checkbox" checked={prefs.entryLevelOnly} onChange={setP('entryLevelOnly')} />
           <span>Hide “entry level” jobs that ask for 3+ years of experience</span>
@@ -124,6 +264,9 @@ export default function Settings() {
           <span className="muted small" aria-live="polite">{status}</span>
         </div>
       </form>
+
+      <Notifications />
+      <AccountSecurity />
     </div>
   )
 }

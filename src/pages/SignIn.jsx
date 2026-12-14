@@ -3,11 +3,13 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthShell from './AuthShell.jsx'
 import Icon from '../components/Icon.jsx'
 import { useAuth } from '../lib/auth.jsx'
+import { useTheme } from '../lib/theme.jsx'
 
 export default function SignIn() {
   const { signIn, sendPasswordReset } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const { theme } = useTheme()
   const [form, setForm] = useState({ email: '', password: '' })
   const [show, setShow] = useState(false)
   const [error, setError] = useState('')
@@ -21,7 +23,7 @@ export default function SignIn() {
     setBusy(true)
     try {
       await signIn(form)
-      navigate(location.state?.from || '/app')
+      navigate(location.state?.from || theme.startPage || '/app')
     } catch (err) {
       setError(err.message === 'Invalid login credentials' ? 'That email and password don’t match. Try again?' : err.message)
     } finally {

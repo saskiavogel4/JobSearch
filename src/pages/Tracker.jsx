@@ -1,40 +1,187 @@
-import { Link } from 'react-router-dom'
-import { useJobs, useSavedJobs } from '../lib/useJobs.js'
+import { useEffect, useMemo, useState } from 'react'
+import Icon from '../components/Icon.jsx'
+import { useApplications } from '../lib/useApplications.js'
+import { STATUSES, listDocuments, openDocument } from '../lib/db.js'
 
-const columns = ['Saved', 'Applied', 'Interviewing', 'Offer']
+const today = () => new Date().toISOString().slice(0, 10)
+
+// Spreadsheet columns. Change order or labels here.
+const COLUMNS = [
+  { key: 'status', label: 'Status', type: 'status', width: 140 },
+  { key: 'company', label: 'Company', width: 170 },
+  { key: 'title', label: 'Job title', width: 210 },
+  { key: 'job_url', label: 'Application link', type: 'url', width: 200 },
+  { key: 'location', label: 'Location', width: 170 },
+  { key: 'salary', label: 'Salary', width: 120 },
+  { key: 'contract', label: 'Contract', width: 120 },
+  { key: 'date_added', label: 'Date added', type: 'date', width: 140 },
+  { key: 'deadline', label: 'Deadline', type: 'date', width: 140 },
+  { key: 'date_applied', label: 'Date applied', type: 'date', width: 140 },
+  { key: 'follow_up', label: 'Follow up on', type: 'date', width: 140 },
+  { key: 'resume_doc_id', label: 'Tailored résumé', type: 'doc', kinds: ['resume', 'cv'], width: 200 },
+  { key: 'cover_letter_doc_id', label: 'Cover letter', type: 'doc', kinds: ['cover_letter'], width: 200 },
+  { key: 'contact', label: 'Contact person', width: 170 },
+  { key: 'notes', label: 'Notes', width: 260 },
+]
+
+function addDays(iso, n) {
+  const d = new Date(iso)
+  d.setDate(d.getDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+function Cell({ col, row, docs, onSave, onLocal, onOpenDoc }) {
+  const v = row[col.key] ?? ''
+  const common = { 'aria-label': `${col.label} for ${row.title || 'row'}` }
+  if (col.type === 'status') {
+    return (
+      <select {...common} className={`status-select status-${String(v).toLowerCase()}`} value={v}
+        onChange={(e) => {
+          const patch = { status: e.target.value }
+          if (e.target.value === 'Applied' && !row.date_applied) {
+            patch.date_applied = today()
+            if (!row.follow_up) patch.follow_up = addDays(today(), 7)
+          }
+          onSave(patch)
+        }}>
+        {STATUSES.map((s) => <option key={s}>{s}</option>)}
+      </select>
+    )
+  }
+  if (col.type === 'date') {
+    const overdue = col.key === 'follow_up' && v && v <= today() && ['Applied', 'Interviewing'].includes(row.status)
+    return <input {...common} type="date" className={`cell-input ${overdue ? 'overdue' : ''}`} value={v} onChange={(e) => onSave({ [col.key]: e.target.value })} />
+  }
+  if (col.type === 'doc') {
+    const options = docs.filter((d) => col.kinds.includes(d.kind) || d.id === v)
+    const current = docs.find((d) => d.id === v)
+    return (
+      <div className="cell-doc">
+        <select {...common} className="cell-input" value={v} onChange={(e) => onSave({ [col.key]: e.target.value })}>
+          <option value="">{options.length ? '— choose —' : 'Upload in My documents'}</option>
+          {options.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </select>
+        {current && <button className="icon-btn" title="Open" onClick={() => onOpenDoc(current)}><Icon name="external" size={15} /></button>}
+      </div>
+    )
+  }
+  if (col.type === 'url') {
+    return (
+      <div className="cell-doc">
+        <input {...common} className="cell-input" value={v} placeholder="https://…" onChange={(e) => onLocal({ [col.key]: e.target.value })} onBlur={(e) => onSave({ [col.key]: e.target.value })} />
+        {/^https?:\/\//.test(v) && <a className="icon-btn" href={v} target="_blank" rel="noopener noreferrer" title="Open application page"><Icon name="external" size={15} /></a>}
+      </div>
+    )
+  }
+  return <input {...common} className="cell-input" value={v} onChange={(e) => onLocal({ [col.key]: e.target.value })} onBlur={(e) => onSave({ [col.key]: e.target.value })} />
+}
+
+function toCsv(rows, docs) {
+  const docName = (id) => docs.find((d) => d.id === id)?.name || ''
+  const esc = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`
+  const head = COLUMNS.map((c) => esc(c.label)).join(',')
+  const body = rows.map((r) => COLUMNS.map((c) => esc(c.type === 'doc' ? docName(r[c.key]) : r[c.key])).join(','))
+  return [head, ...body].join('\n')
+}
 
 export default function Tracker() {
-  const jobs = useJobs()
-  const [saved] = useSavedJobs()
-  const savedJobs = jobs.filter((j) => saved.includes(j.id))
+  const { apps, loading, error, setError, add, save, patchLocal, remove } = useApplications()
+  const [docs, setDocs] = useState([])
+  const [statusFilter, setStatusFilter] = useState('All')
+  const [q, setQ] = useState('')
+  const [confirmId, setConfirmId] = useState(null)
+
+  useEffect(() => { listDocuments().then(setDocs).catch(() => {}) }, [])
+
+  const counts = useMemo(() => Object.fromEntries(STATUSES.map((s) => [s, apps.filter((a) => a.status === s).length])), [apps])
+  const rows = apps.filter((a) =>
+    (statusFilter === 'All' || a.status === statusFilter) &&
+    (!q || `${a.company} ${a.title} ${a.location} ${a.notes}`.toLowerCase().includes(q.toLowerCase())),
+  )
+  const dueCount = apps.filter((a) => a.follow_up && a.follow_up <= today() && ['Applied', 'Interviewing'].includes(a.status)).length
+
+  function exportCsv() {
+    const blob = new Blob([toCsv(rows, docs)], { type: 'text/csv;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `job-applications-${today()}.csv`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
 
   return (
     <div className="stack-lg">
-      <section className="page-head">
-        <h1>Applications</h1>
-        <p className="muted">See where every application stands. Follow-up reminders are coming soon.</p>
+      <section className="page-head-row">
+        <div>
+          <h1>Application tracker</h1>
+          <p className="muted">Your personal spreadsheet. Every change saves automatically.</p>
+        </div>
+        <div className="row gap-sm">
+          <button className="btn btn-ghost" onClick={exportCsv} disabled={!rows.length}><Icon name="download" size={16} />Export CSV</button>
+          <button className="btn btn-primary" onClick={() => add({}).catch((e) => setError(e.message))}><Icon name="plus" size={16} />Add row</button>
+        </div>
       </section>
-      <div className="board">
-        {columns.map((c) => {
-          const items = c === 'Saved' ? savedJobs : []
-          return (
-            <div key={c} className="column">
-              <div className="column-head"><span>{c}</span><span className="count">{items.length}</span></div>
-              {items.map((j) => (
-                <div key={j.id} className="card mini">
-                  <strong>{j.title}</strong>
-                  <span className="muted">{j.company}</span>
-                </div>
-              ))}
-              {items.length === 0 && (
-                <p className="muted small column-empty">
-                  {c === 'Saved' ? <>Nothing saved yet. <Link to="/app/jobs">Browse jobs</Link></> : 'Nothing here yet.'}
-                </p>
-              )}
-            </div>
-          )
-        })}
+
+      {dueCount > 0 && (
+        <div className="notice row gap-xs"><Icon name="bell" size={16} /> {dueCount} {dueCount === 1 ? 'application needs' : 'applications need'} a follow-up. They're highlighted below.</div>
+      )}
+
+      <div className="status-tabs">
+        {['All', ...STATUSES].map((s) => (
+          <button key={s} className={`chip ${statusFilter === s ? 'on' : ''}`} onClick={() => setStatusFilter(s)}>
+            {s} <span className="chip-count">{s === 'All' ? apps.length : counts[s]}</span>
+          </button>
+        ))}
+        <label className="search small-search">
+          <Icon name="search" size={16} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tracker" />
+        </label>
       </div>
+
+      {error && <p className="error" role="alert">{error}</p>}
+
+      <div className="sheet-wrap card">
+        <table className="sheet">
+          <thead>
+            <tr>
+              {COLUMNS.map((c) => <th key={c.key} style={{ minWidth: c.width }}>{c.label}</th>)}
+              <th aria-label="Actions" />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id}>
+                {COLUMNS.map((c) => (
+                  <td key={c.key}>
+                    <Cell col={c} row={r} docs={docs}
+                      onSave={(patch) => save(r.id, patch)}
+                      onLocal={(patch) => patchLocal(r.id, patch)}
+                      onOpenDoc={(d) => openDocument(d).catch((e) => setError(e.message))} />
+                  </td>
+                ))}
+                <td className="row-actions">
+                  {confirmId === r.id ? (
+                    <span className="row gap-xs">
+                      <button className="btn btn-danger small" onClick={() => { remove(r.id); setConfirmId(null) }}>Delete</button>
+                      <button className="btn btn-ghost small" onClick={() => setConfirmId(null)}>Keep</button>
+                    </span>
+                  ) : (
+                    <button className="icon-btn" aria-label="Delete row" title="Delete row" onClick={() => setConfirmId(r.id)}><Icon name="trash" size={16} /></button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!loading && rows.length === 0 && (
+          <div className="empty">
+            <Icon name="table" size={28} />
+            <h3>{apps.length ? 'Nothing matches this view' : 'Your tracker is empty'}</h3>
+            <p className="muted">Add jobs from <strong>Jobs for you</strong> with “Add to tracker”, or click <strong>Add row</strong> for a job you found somewhere else.</p>
+          </div>
+        )}
+      </div>
+      <p className="muted small">Tip: set a row to “Applied” and the date applied and a follow-up one week later are filled in for you.</p>
     </div>
   )
 }

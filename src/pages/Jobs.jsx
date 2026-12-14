@@ -1,61 +1,95 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import JobCard from '../components/JobCard.jsx'
-import { useJobs, useSavedJobs } from '../lib/useJobs.js'
-
-const WORKPLACES = ['Remote', 'Hybrid', 'On-site']
+import FilterPanel from '../components/FilterPanel.jsx'
+import { useJobs } from '../lib/useJobs.js'
+import { useApplications } from '../lib/useApplications.js'
+import { useAuth } from '../lib/auth.jsx'
+import { SORTS, applyFilters, defaultFilters } from '../lib/jobFilters.js'
 
 export default function Jobs() {
   const jobs = useJobs()
-  const [saved, toggleSave] = useSavedJobs()
-  const [q, setQ] = useState('')
-  const [where, setWhere] = useState([])
-  const [onlySaved, setOnlySaved] = useState(false)
+  const { apps, addJob } = useApplications()
+  const { prefs, profile, savePrefs } = useAuth()
+  const [filters, setFilters] = useState(() => ({ ...defaultFilters(prefs), ...(profile?.prefs?.savedFilters || {}) }))
+  const [showFilters, setShowFilters] = useState(() => window.innerWidth > 860)
+  const appliedProfile = useRef(false)
+  // Apply the user's saved default filters once their profile has loaded.
+  useEffect(() => {
+    if (!profile || appliedProfile.current) return
+    appliedProfile.current = true
+    setFilters((f) => ({ ...defaultFilters(prefs), ...(profile.prefs?.savedFilters || {}), q: f.q }))
+  }, [profile]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [saveStatus, setSaveStatus] = useState('')
+  const [toast, setToast] = useState('')
 
-  const list = useMemo(() => {
-    const s = q.toLowerCase()
-    return jobs.filter((j) =>
-      (!s || `${j.title} ${j.company} ${j.location} ${j.tags.join(' ')}`.toLowerCase().includes(s)) &&
-      (where.length === 0 || where.includes(j.workplace)) &&
-      (!onlySaved || saved.includes(j.id)),
-    )
-  }, [jobs, q, where, onlySaved, saved])
+  const list = useMemo(() => applyFilters(jobs, filters), [jobs, filters])
+  const tracked = new Set(apps.map((a) => a.job_ref))
 
-  const toggleWhere = (w) => setWhere((x) => (x.includes(w) ? x.filter((y) => y !== w) : [...x, w]))
+  async function onTrack(job) {
+    await addJob(job)
+    setToast(`Added “${job.title}” to your tracker`)
+    setTimeout(() => setToast(''), 2500)
+  }
+
+  async function onSaveDefault() {
+    const { q, ...rest } = filters
+    try {
+      await savePrefs({ ...prefs, savedFilters: rest })
+      setSaveStatus('Saved ✓')
+    } catch (e) {
+      setSaveStatus(e.message)
+    }
+    setTimeout(() => setSaveStatus(''), 2500)
+  }
 
   return (
     <div className="stack-lg">
       <section className="page-head">
         <h1>Jobs for you</h1>
-        <p className="muted">Entry-level roles ranked by how well they fit your preferences.</p>
+        <p className="muted">Real entry-level roles, ranked by how well they fit you. Add the ones you like to your tracker.</p>
       </section>
 
       <div className="card toolbar">
         <label className="search">
           <Icon name="search" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title, company, skill or city" />
+          <input value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} placeholder="Search job title, company or skill" />
         </label>
-        <div className="chips">
-          {WORKPLACES.map((w) => (
-            <button key={w} className={`chip ${where.includes(w) ? 'on' : ''}`} onClick={() => toggleWhere(w)}>{w}</button>
-          ))}
-          <button className={`chip ${onlySaved ? 'on' : ''}`} onClick={() => setOnlySaved(!onlySaved)}>
-            <Icon name="bookmark" size={14} /> Saved
+        <div className="row gap-sm">
+          <select className="select-pill" value={filters.sort} onChange={(e) => setFilters({ ...filters, sort: e.target.value })} aria-label="Sort by">
+            {SORTS.map((s) => <option key={s.id} value={s.id}>Sort: {s.label}</option>)}
+          </select>
+          <button className={`chip ${showFilters ? 'on' : ''}`} onClick={() => setShowFilters(!showFilters)}>
+            <Icon name="filter" size={14} /> Filters
           </button>
         </div>
       </div>
 
-      <p className="muted small">{list.length} {list.length === 1 ? 'job' : 'jobs'} · sample data until job search is connected</p>
-      <div className="grid-jobs">
-        {list.map((j) => <JobCard key={j.id} job={j} saved={saved.includes(j.id)} onToggleSave={toggleSave} />)}
-      </div>
-      {list.length === 0 && (
-        <div className="empty card">
-          <Icon name="search" size={28} />
-          <h3>No jobs match those filters</h3>
-          <p className="muted">Try removing a filter or searching for something broader.</p>
+      <div className={`jobs-layout ${showFilters ? '' : 'no-filters'}`}>
+        {showFilters && (
+          <FilterPanel
+            filters={filters}
+            onChange={setFilters}
+            onReset={() => setFilters({ ...defaultFilters(prefs), q: filters.q })}
+            onSaveDefault={onSaveDefault}
+            saveStatus={saveStatus}
+          />
+        )}
+        <div className="stack">
+          <p className="muted small">{list.length} {list.length === 1 ? 'job' : 'jobs'} · sample data until job search is connected</p>
+          <div className="grid-jobs">
+            {list.map((j) => <JobCard key={j.id} job={j} tracked={tracked.has(j.id)} onTrack={onTrack} />)}
+          </div>
+          {list.length === 0 && (
+            <div className="empty card">
+              <Icon name="search" size={28} />
+              <h3>No jobs match those filters</h3>
+              <p className="muted">Try removing a filter or widening the salary or date range.</p>
+            </div>
+          )}
         </div>
-      )}
+      </div>
+      {toast && <div className="toast" role="status"><Icon name="check" size={16} />{toast}</div>}
     </div>
   )
 }

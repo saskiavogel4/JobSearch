@@ -8,7 +8,7 @@ const nav = [
   { to: '/app', label: 'Home', icon: 'home', end: true },
   { to: '/app/jobs', label: 'Jobs for you', icon: 'search' },
   { to: '/app/documents', label: 'My documents', icon: 'file' },
-  { to: '/app/tracker', label: 'Applications', icon: 'list' },
+  { to: '/app/tracker', label: 'Tracker', icon: 'table' },
   { to: '/app/settings', label: 'Personalize', icon: 'palette' },
 ]
 

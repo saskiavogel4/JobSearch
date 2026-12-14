@@ -1,9 +1,10 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured } from './supabase.js'
+import { loadProfile, saveProfile } from './db.js'
+import { useTheme } from './theme.jsx'
 
 const AuthContext = createContext(null)
 const DEMO_KEY = 'stride.demoUser'
-const DEMO_PREFS_KEY = 'stride.demoPrefs'
 
 export const defaultPrefs = {
   roles: '',
@@ -11,12 +12,18 @@ export const defaultPrefs = {
   workplace: ['Remote', 'Hybrid'],
   minSalary: '',
   entryLevelOnly: true,
+  candidateType: 'domestic', // domestic | intl_student | intl_worker
+  industries: [],
+  contracts: ['Full-time'],
 }
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
+  const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const demo = !isSupabaseConfigured
+  const { theme, replace } = useTheme()
+  const themeLoaded = useRef(false)
 
   useEffect(() => {
     if (demo) {
@@ -35,18 +42,46 @@ export function AuthProvider({ children }) {
     return () => sub.subscription.unsubscribe()
   }, [demo])
 
+  // Load the profile (preferences + saved look) whenever the signed-in user changes.
+  const userId = user?.id
+  useEffect(() => {
+    themeLoaded.current = false
+    if (!userId) {
+      setProfile(null)
+      return
+    }
+    let cancelled = false
+    loadProfile(userId)
+      .then((p) => {
+        if (cancelled) return
+        setProfile(p)
+        if (p?.theme && Object.keys(p.theme).length) replace(p.theme)
+        themeLoaded.current = true
+      })
+      .catch((e) => {
+        console.error('Could not load profile', e)
+        themeLoaded.current = true
+      })
+    return () => { cancelled = true }
+  }, [userId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Save look & feel to the profile so it follows the user to every device.
+  useEffect(() => {
+    if (!userId || !themeLoaded.current) return
+    const t = setTimeout(() => {
+      saveProfile(userId, { theme }).catch((e) => console.error('Could not save theme', e))
+    }, 800)
+    return () => clearTimeout(t)
+  }, [theme, userId])
+
   async function signUp({ email, password, fullName }) {
     if (demo) return demoSignIn(email, fullName)
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: {
-        data: { full_name: fullName },
-        emailRedirectTo: `${window.location.origin}/app`,
-      },
+      options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/app` },
     })
     if (error) throw error
-    // If email confirmation is on, there is no session until the user clicks the link.
     return { needsConfirmation: !data.session }
   }
 
@@ -80,24 +115,13 @@ export function AuthProvider({ children }) {
     if (error) throw error
   }
 
-  // Job preferences live in the user's metadata for now; they move to a profiles table later.
-  function getPrefs() {
-    if (demo) {
-      const saved = localStorage.getItem(DEMO_PREFS_KEY)
-      return { ...defaultPrefs, ...(saved ? JSON.parse(saved) : {}) }
-    }
-    return { ...defaultPrefs, ...(user?.user_metadata?.prefs || {}) }
-  }
+  const prefs = { ...defaultPrefs, ...(profile?.prefs || {}) }
 
-  async function savePrefs(prefs) {
-    if (demo) {
-      localStorage.setItem(DEMO_PREFS_KEY, JSON.stringify(prefs))
-      return
-    }
-    const { data, error } = await supabase.auth.updateUser({ data: { prefs } })
-    if (error) throw error
-    setUser(data.user)
+  async function updateProfile(patch) {
+    const next = await saveProfile(userId, patch)
+    setProfile((p) => ({ ...p, ...next }))
   }
+  const savePrefs = (p) => updateProfile({ prefs: p })
 
   async function updateName(fullName) {
     if (demo) {
@@ -109,33 +133,20 @@ export function AuthProvider({ children }) {
     const { data, error } = await supabase.auth.updateUser({ data: { full_name: fullName } })
     if (error) throw error
     setUser(data.user)
+    await updateProfile({ full_name: fullName })
   }
 
   function demoSignIn(email, fullName) {
-    const u = {
-      id: 'demo',
-      email: email || 'you@example.com',
-      user_metadata: { full_name: fullName || 'Demo user' },
-      demo: true,
-    }
+    const u = { id: 'demo', email: email || 'you@example.com', user_metadata: { full_name: fullName || 'Demo user' }, demo: true }
     sessionStorage.setItem(DEMO_KEY, JSON.stringify(u))
     setUser(u)
     return {}
   }
 
   const value = {
-    user,
-    loading,
-    demo,
-    signUp,
-    signIn,
-    signOut,
-    sendPasswordReset,
-    updatePassword,
-    getPrefs,
-    savePrefs,
-    updateName,
-    demoSignIn,
+    user, loading, demo, profile, prefs,
+    signUp, signIn, signOut, sendPasswordReset, updatePassword,
+    savePrefs, updateProfile, updateName,
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

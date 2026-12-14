@@ -12,16 +12,3 @@ export function useJobs() {
   }, [])
   return jobs
 }
-
-const SAVED_KEY = 'stride.savedJobs'
-export function useSavedJobs() {
-  const [saved, setSaved] = useState(() => JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'))
-  const toggle = (id) => {
-    setSaved((s) => {
-      const next = s.includes(id) ? s.filter((x) => x !== id) : [...s, id]
-      localStorage.setItem(SAVED_KEY, JSON.stringify(next))
-      return next
-    })
-  }
-  return [saved, toggle]
-}

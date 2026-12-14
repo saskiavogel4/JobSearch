@@ -11,11 +11,13 @@ import Documents from './pages/Documents.jsx'
 import Tracker from './pages/Tracker.jsx'
 import Settings from './pages/Settings.jsx'
 import { useAuth } from './lib/auth.jsx'
+import { useTheme } from './lib/theme.jsx'
 
 function PublicOnly({ children }) {
   const { user, loading } = useAuth()
+  const { theme } = useTheme()
   if (loading) return null
-  return user ? <Navigate to="/app" replace /> : children
+  return user ? <Navigate to={theme.startPage || '/app'} replace /> : children
 }
 
 export default function App() {
