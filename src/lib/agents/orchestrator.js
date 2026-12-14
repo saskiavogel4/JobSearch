@@ -38,7 +38,7 @@ export async function orchestrate(ctx, tools) {
     const { source, jobs } = await tools.scout()
     const known = await tools.knownJobIds(jobs.map((j) => j.id))
     const fresh = jobs.filter((j) => !known.has(j.id))
-    say('scout', 'conductor', fresh.length ? `Found ${fresh.length} new ${fresh.length === 1 ? 'job' : 'jobs'} (${source === 'sample' ? 'sample listings' : 'via Adzuna'}).` : 'Nothing new since last time.')
+    say('scout', 'conductor', fresh.length ? `Found ${fresh.length} new ${fresh.length === 1 ? 'job' : 'jobs'} (${{ sample: 'sample listings', fantastic: 'from company career sites via Fantastic.jobs', adzuna: 'via Adzuna' }[source] || source}).` : 'Nothing new since last time.')
 
     if (fresh.length) {
       const checkers = ['matchmaker', 'sentinel', 'compass'].filter((id) => on[id])

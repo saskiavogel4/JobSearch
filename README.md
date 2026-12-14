@@ -39,7 +39,9 @@ Without Supabase keys the app runs in **demo mode**: you can click through every
 | `VITE_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push notifications (parked for now, see `FEATURES` in `src/config.js`) | private key **yes** |
 | `ANTHROPIC_API_KEY` | AI résumé & cover letter tailoring, interview prep, networking drafts | **Yes** |
 | `AI_DAILY_LIMIT` | Optional, AI tailorings per user per day (default 7) | No |
-| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Optional, real job listings for the Scout agent (free account at developer.adzuna.com). Without them Scout uses sample jobs | key **yes** |
+| `FANTASTIC_JOBS_API_KEY` | Real-time job listings for the Scout agent, from company career sites (fantastic.jobs). Scout asks at most once per user per day | **Yes** |
+| `FANTASTIC_JOBS_LIMIT`, `FANTASTIC_JOBS_LOCATION` | Optional: jobs per request (default 20) and the location when a user hasn't set one (default `United States`) | No |
+| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Optional backup job source for Scout (free account at developer.adzuna.com). With neither job source, Scout uses sample jobs | key **yes** |
 | `ADZUNA_COUNTRY` | Optional, Adzuna country code for Scout (default `us`; e.g. `gb`, `ca`, `de`) | No |
 | `OUTREACH_WEB_SEARCH` | Optional, set to `on` to let the hiring manager agent search the web (about $0.01 per search, max 5 per request). Off by default | No |
 

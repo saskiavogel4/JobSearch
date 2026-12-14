@@ -1,6 +1,13 @@
 # Scout knowledge
 
-## Source: Adzuna job search API
+## Main source: Fantastic.jobs
+- Endpoint: `GET https://data.fantastic.jobs/v1/active-ats` with header `Authorization: Bearer <key>`. Jobs come straight from company career sites (300,000+ companies, refreshed hourly).
+- Scout uses: `time_frame=24h`, `title` (the user's roles joined with OR, phrases in quotes), `location` (full names only: "Ohio, United States", never "OH" or "US"), `ai_experience_level=0-2` for entry level, `ai_visa_sponsorship=only` for international workers who need sponsorship, `description_format=text`, `limit` (default 20).
+- Useful AI fields: work arrangement, employment type, salary range and unit (converted to yearly), experience level, key skills, visa sponsorship, and sometimes the hiring manager's name from the posting.
+- Every request counts toward the plan, so Scout asks once per user per day. The free trial is 14 days with 100 requests and 500 jobs; paid plans start at $45 a month for 5,000 jobs.
+
+## Backup source: Adzuna job search API
+
 - Endpoint: `https://api.adzuna.com/v1/api/jobs/{country}/search/1` with `app_id`, `app_key`, `what`, `where`, `what_exclude`, `salary_min`, `max_days_old`, `sort_by=date`, `results_per_page`.
 - Countries include us, gb, ca, de, au, nl, fr, in, sg, nz.
 - Descriptions are snippets, not the full posting. Encourage the user to open the listing before applying.

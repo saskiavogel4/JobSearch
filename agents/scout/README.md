@@ -12,9 +12,10 @@
 - Search with up to 3 of the user's roles, posted in the last 3 days, newest first.
 - When "entry level only" is on, exclude senior, lead, principal, director, manager and head roles.
 - Pull recognizable skills out of each description so Matchmaker can compare them.
-- Credit the source (Adzuna) and link to the original listing.
-- If no job source is set up, use the sample jobs so the app still works in a demo.
+- Credit the source and link to the original listing.
+- Sources in order: Fantastic.jobs, then Adzuna, then the sample jobs (so the app still works in a demo).
+- Ask Fantastic.jobs at most once per user per day: every request counts toward the plan.
 
 ## Code
-- `netlify/lib/scout.mjs` (Adzuna search and clean-up), `src/lib/agents/skills.js` (skill extraction)
-- Settings: `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, optional `ADZUNA_COUNTRY` (default `us`)
+- `netlify/lib/scout.mjs` (Fantastic.jobs and Adzuna search and clean-up), `src/lib/agents/skills.js` (skill extraction)
+- Settings: `FANTASTIC_JOBS_API_KEY` (optional `FANTASTIC_JOBS_LIMIT`, `FANTASTIC_JOBS_LOCATION`); backup `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `ADZUNA_COUNTRY`

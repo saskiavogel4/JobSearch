@@ -28,7 +28,15 @@ export async function runForUser(db, userId, env = process.env) {
   let source = 'sample'
 
   const tools = {
-    scout: async () => { const r = await scoutJobs(prefs, env); source = r.source; return r },
+    scout: async () => {
+      // Fantastic.jobs counts every request, so ask it at most once a day per user (the 24-hour window covers the day).
+      if (env.FANTASTIC_JOBS_API_KEY) {
+        const since = new Date(); since.setUTCHours(0, 0, 0, 0)
+        const { data: today } = await db.from('scouted_jobs').select('id').eq('user_id', userId).eq('source', 'fantastic').gt('found_at', since.toISOString()).limit(1)
+        if (today?.length) { source = 'fantastic'; return { source, jobs: [] } }
+      }
+      const r = await scoutJobs(prefs, env); source = r.source; return r
+    },
     knownJobIds: async (ids) => {
       if (!ids.length) return new Set()
       const { data } = await db.from('scouted_jobs').select('id').eq('user_id', userId).in('id', ids)
@@ -63,7 +71,7 @@ export async function runForUser(db, userId, env = process.env) {
   )
 
   if (scouted.length) {
-    const { error } = await db.from('scouted_jobs').upsert(scouted.map((j) => ({ user_id: userId, id: j.id, source, job: j })), { onConflict: 'user_id,id', ignoreDuplicates: true })
+    const { error } = await db.from('scouted_jobs').upsert(scouted.map((j) => ({ user_id: userId, id: j.id, source, job: j, found_at: new Date().toISOString() })), { onConflict: 'user_id,id', ignoreDuplicates: true })
     if (error) console.error('scouted_jobs', error.message)
   }
   // Keep the feed fresh: drop jobs found more than 3 weeks ago.

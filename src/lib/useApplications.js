@@ -49,6 +49,8 @@ export function useApplications() {
       source: 'Stride',
       job_ref: job.id,
       job_description: job.description || null,
+      // Fantastic.jobs sometimes names the hiring manager in the posting itself.
+      contact: job.hiringManager ? `${job.hiringManager} (hiring manager, named in the posting)` : null,
     })
   }
 

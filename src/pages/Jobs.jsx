@@ -76,7 +76,7 @@ export default function Jobs() {
           />
         )}
         <div className="stack">
-          <p className="muted small">{list.length} {list.length === 1 ? 'job' : 'jobs'}{list.some((j) => j.source === 'Adzuna') ? ' · live listings found by Scout (via Adzuna)' : ' · sample data until job search is connected'}</p>
+          <p className="muted small">{list.length} {list.length === 1 ? 'job' : 'jobs'}{list.some((j) => j.source === 'Fantastic.jobs') ? ' · live listings from company career sites, found by Scout (via Fantastic.jobs)' : list.some((j) => j.source === 'Adzuna') ? ' · live listings found by Scout (via Adzuna)' : ' · sample data until job search is connected'}</p>
           <div className="grid-jobs">
             {list.map((j) => <JobCard key={j.id} job={j} tracked={tracked.has(j.id)} onTrack={onTrack} />)}
           </div>
